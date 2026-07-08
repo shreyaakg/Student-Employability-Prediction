@@ -1,4 +1,4 @@
-# Predictive Analytics for Student Employability - Sprint 2
+# Predictive Analytics for Student Employability 
 
 ## Project Overview
 A Flask-based web application for assessing student employability through academic evaluation, communication skills testing, and aptitude assessment.
