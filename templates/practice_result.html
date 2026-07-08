@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Practice Session Results</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}"/>
+</head>
+<body>
+  <div class="dashboard-header">
+    <h1>🎓 Student Employability Predictor</h1>
+    <a href="{{ url_for('home') }}" class="btn-secondary">Home</a>
+  </div>
+
+  <div class="page-wrapper">
+    <div class="page-header">
+      <h2>🎯 Practice Session Results</h2>
+      <p>Your performance in the adaptive practice session</p>
+    </div>
+
+    <!-- Results Summary -->
+    <div class="practice-results-card">
+      <h3>📊 Your Practice Results</h3>
+      <div class="results-grid">
+        <div class="result-item">
+          <div class="result-icon">💬</div>
+          <div class="result-content">
+            <div class="result-score">{{ results.comm_score }}/{{ results.total_questions }}</div>
+            <div class="result-label">Communication</div>
+            <div class="result-percentage">{{ "%.0f"|format((results.comm_score / results.total_questions) * 100) }}%</div>
+            <div class="difficulty-badge difficulty-{{ results.comm_level }}">
+              {{ results.comm_level.title() }} Level
+            </div>
+          </div>
+        </div>
+        
+        <div class="result-item">
+          <div class="result-icon">🧠</div>
+          <div class="result-content">
+            <div class="result-score">{{ results.apt_score }}/{{ results.total_questions }}</div>
+            <div class="result-label">Aptitude</div>
+            <div class="result-percentage">{{ "%.0f"|format((results.apt_score / results.total_questions) * 100) }}%</div>
+            <div class="difficulty-badge difficulty-{{ results.apt_level }}">
+              {{ results.apt_level.title() }} Level
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Performance Analysis -->
+    <div class="analysis-card">
+      <h3>📈 Performance Analysis</h3>
+      <div class="analysis-content">
+        {% set comm_pct = (results.comm_score / results.total_questions) * 100 %}
+        {% set apt_pct = (results.apt_score / results.total_questions) * 100 %}
+        
+        {% if comm_pct >= 80 %}
+        <div class="analysis-item success">
+          <span class="analysis-icon">🎉</span>
+          <p><strong>Excellent Communication Performance!</strong> You scored {{ "%.0f"|format(comm_pct) }}% on {{ results.comm_level }} level questions.</p>
+        </div>
+        {% elif comm_pct >= 60 %}
+        <div class="analysis-item good">
+          <span class="analysis-icon">👍</span>
+          <p><strong>Good Communication Skills!</strong> You scored {{ "%.0f"|format(comm_pct) }}% on {{ results.comm_level }} level questions.</p>
+        </div>
+        {% else %}
+        <div class="analysis-item needs-work">
+          <span class="analysis-icon">📚</span>
+          <p><strong>Communication Needs Practice.</strong> You scored {{ "%.0f"|format(comm_pct) }}% on {{ results.comm_level }} level questions. Consider more practice.</p>
+        </div>
+        {% endif %}
+
+        {% if apt_pct >= 80 %}
+        <div class="analysis-item success">
+          <span class="analysis-icon">🎉</span>
+          <p><strong>Excellent Aptitude Performance!</strong> You scored {{ "%.0f"|format(apt_pct) }}% on {{ results.apt_level }} level questions.</p>
+        </div>
+        {% elif apt_pct >= 60 %}
+        <div class="analysis-item good">
+          <span class="analysis-icon">👍</span>
+          <p><strong>Good Aptitude Skills!</strong> You scored {{ "%.0f"|format(apt_pct) }}% on {{ results.apt_level }} level questions.</p>
+        </div>
+        {% else %}
+        <div class="analysis-item needs-work">
+          <span class="analysis-icon">📚</span>
+          <p><strong>Aptitude Needs Practice.</strong> You scored {{ "%.0f"|format(apt_pct) }}% on {{ results.apt_level }} level questions. Consider more practice.</p>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Next Steps -->
+    <div class="next-steps-card">
+      <h3>🚀 Next Steps</h3>
+      <div class="steps-list">
+        {% if comm_pct < 70 or apt_pct < 70 %}
+        <div class="step-item">
+          <span class="step-icon">🔄</span>
+          <p><strong>Take Another Practice Session:</strong> Try again to improve your scores with different questions.</p>
+        </div>
+        {% endif %}
+        
+        <div class="step-item">
+          <span class="step-icon">📖</span>
+          <p><strong>Study Recommendations:</strong> Focus on areas where you scored below 70% for better results.</p>
+        </div>
+        
+        <div class="step-item">
+          <span class="step-icon">🎯</span>
+          <p><strong>Track Progress:</strong> Regular practice sessions help improve your employability skills.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="form-footer">
+      <a href="{{ url_for('practice_session') }}" class="btn-primary">Practice Again</a>
+      <a href="{{ url_for('download_practice') }}" class="btn-download">📄 Download Questions PDF</a>
+      <a href="{{ url_for('result') }}" class="btn-secondary">Back to Results</a>
+      <a href="{{ url_for('home') }}" class="btn-secondary">Home</a>
+    </div>
+  </div>
+
+  <footer>
+    © 2024 Predictive Analytics for Student Employability. All rights reserved.
+  </footer>
+</body>
+</html>

@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Your Employability Assessment</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}"/>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    /* ── Company Eligibility Sections ───────────────────────────────────── */
+    .co-section-hdr {
+      display: flex; align-items: center; gap: 10px;
+      padding: 13px 18px; border-radius: 10px;
+      margin: 28px 0 14px; font-size: .95rem; font-weight: 700;
+      cursor: pointer; user-select: none; transition: opacity .2s;
+    }
+    .co-section-hdr:hover { opacity: .82; }
+    .co-section-hdr.eligible   { background: rgba(34,197,94,.12);  border: 1px solid rgba(34,197,94,.3);  color: #22c55e; }
+    .co-section-hdr.partial    { background: rgba(245,158,11,.12); border: 1px solid rgba(245,158,11,.3); color: #f59e0b; }
+    .co-section-hdr.ineligible { background: rgba(248,113,113,.12);border: 1px solid rgba(248,113,113,.3);color: #f87171; }
+    .co-toggle { margin-left: auto; transition: transform .25s; display: inline-block; }
+    .co-toggle.open { transform: rotate(180deg); }
+
+    .co-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+      gap: 14px; margin-bottom: 6px;
+    }
+
+    .co-card {
+      background: #1e293b;
+      border: 1px solid rgba(255,255,255,.08);
+      border-radius: 12px; padding: 18px;
+      position: relative; overflow: hidden;
+      transition: transform .18s, border-color .18s, box-shadow .18s;
+    }
+    .co-card::before {
+      content: ''; position: absolute;
+      top: 0; left: 0; width: 4px; height: 100%;
+      border-radius: 12px 0 0 12px;
+    }
+    .co-card.eligible::before   { background: #22c55e; }
+    .co-card.partial::before    { background: #f59e0b; }
+    .co-card.ineligible::before { background: #f87171; }
+    .co-card:hover { transform: translateY(-3px); box-shadow: 0 8px 28px rgba(0,0,0,.4); }
+    .co-card.eligible:hover   { border-color: rgba(34,197,94,.4); }
+    .co-card.partial:hover    { border-color: rgba(245,158,11,.4); }
+    .co-card.ineligible:hover { border-color: rgba(248,113,113,.4); }
+
+    .co-top { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 10px; }
+    .co-logo { font-size: 1.5rem; line-height: 1; margin-right: 10px; }
+    .co-name { font-size: .92rem; font-weight: 700; color: #f1f5f9; margin-bottom: 2px; }
+    .co-domain { font-size: .7rem; color: #94a3b8; }
+    .co-tier {
+      font-size: .62rem; font-weight: 700; padding: 3px 8px;
+      border-radius: 20px; white-space: nowrap;
+      background: rgba(99,102,241,.15); color: #a5b4fc;
+      border: 1px solid rgba(99,102,241,.25);
+    }
+
+    .co-chips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+    .co-chip {
+      font-size: .7rem; padding: 3px 9px; border-radius: 20px;
+      border: 1px solid rgba(255,255,255,.08);
+      background: rgba(255,255,255,.04); color: #cbd5e1;
+    }
+    .co-chip.role   { color: #a5b4fc; background: rgba(99,102,241,.1);  border-color: rgba(99,102,241,.2); }
+    .co-chip.salary { color: #86efac; background: rgba(34,197,94,.08);  border-color: rgba(34,197,94,.2); }
+
+    .co-hr { border: none; border-top: 1px solid rgba(255,255,255,.07); margin: 10px 0; }
+
+    .co-reason {
+      font-size: .76rem; display: flex; gap: 5px;
+      align-items: flex-start; margin-bottom: 5px; line-height: 1.45;
+    }
+    .co-reason .ri { flex-shrink: 0; margin-top: 1px; }
+    .co-reason.fail { color: #fca5a5; }
+    .co-reason.warn { color: #fcd34d; }
+    .co-reason.pass { color: #86efac; }
+
+    .co-tips { margin-top: 10px; }
+    .co-tips-lbl {
+      font-size: .67rem; font-weight: 700; color: #64748b;
+      text-transform: uppercase; letter-spacing: .06em; margin-bottom: 5px;
+    }
+    .co-tip {
+      font-size: .73rem; color: #64748b;
+      display: flex; gap: 5px; align-items: flex-start;
+      margin-bottom: 4px; line-height: 1.4;
+    }
+    .co-tip .ti { flex-shrink: 0; color: #6366f1; }
+  </style>
+</head>
+<body>
+  <div class="dashboard-header">
+    <h1>🎓 Student Employability Predictor</h1>
+    <a href="{{ url_for('home') }}" class="btn-secondary">Home</a>
+  </div>
+
+  <div class="page-wrapper">
+    <div class="page-header">
+      <h2>Your Employability Assessment Report</h2>
+      <p>Skill-based analysis of your academics and test performance</p>
+    </div>
+
+    <!-- STUDENT PROFILE -->
+    {% if student_name %}
+    <div class="profile-header-card">
+      <div class="profile-avatar">{{ student_name[0].upper() }}</div>
+      <div class="profile-info">
+        <h3>{{ student_name }}</h3>
+        <p>Roll No: {{ roll_number }}</p>
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- PROFILE SCORE -->
+    <div class="profile-score-card">
+      <p class="profile-score-label">🏆 Overall Profile Score</p>
+      <div class="profile-score-big">{{ "%.1f"|format(profile_score) }}<span>/ 100</span></div>
+      <div class="profile-bar-wrap">
+        <div class="profile-bar" style="width: {{ [profile_score, 100]|min }}%"></div>
+      </div>
+      <p class="profile-note">Based on 60% academics (avg: {{ "%.1f"|format(average_marks) }}%) + 40% skill performance</p>
+    </div>
+
+    <!-- TEST SUMMARY (if auto-submitted) -->
+    {% if full_review and full_review.get('time_exceeded') %}
+    <div class="test-summary-card">
+      <h3>⏰ Test Auto-Submitted</h3>
+      <p>Your test was automatically submitted when the 10-minute time limit was reached.</p>
+      <div class="summary-stats">
+        <div class="summary-item">
+          <span class="summary-label">Total Questions:</span>
+          <span class="summary-value">{{ (session.get('comm_total', 20) + session.get('apt_total', 20)) }}</span>
+        </div>
+        <div class="summary-item">
+          <span class="summary-label">Answered Correctly:</span>
+          <span class="summary-value">{{ (comm_score + apt_score) }}</span>
+        </div>
+        <div class="summary-item">
+          <span class="summary-label">Overall Accuracy:</span>
+          <span class="summary-value">{{ "%.1f"|format(((comm_score + apt_score) / (session.get('comm_total', 20) + session.get('apt_total', 20))) * 100) }}%</span>
+        </div>
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- RESULT CARDS -->
+    <div class="result-cards-row">
+      <div class="result-card">
+        <div class="result-card-icon">{{ '🎉' if placement == 'YES' else '📚' }}</div>
+        <div class="result-card-label">Eligibility Status</div>
+        <div class="result-card-value {{ 'value-yes' if placement == 'YES' else 'value-no' }}">
+          {% if placement == 'YES' %}✅ ELIGIBLE{% else %}❌ NOT ELIGIBLE{% endif %}
+        </div>
+      </div>
+      <div class="result-card">
+        <div class="result-card-icon">💰</div>
+        <div class="result-card-label">Expected Salary</div>
+        <div class="result-card-value">
+          {% if placement == 'YES' %}{{ "%.1f"|format(salary) }} LPA{% else %}—{% endif %}
+        </div>
+      </div>
+      <div class="result-card">
+        <div class="result-card-icon">🎯</div>
+        <div class="result-card-label">Confidence</div>
+        <div class="result-card-value">{{ confidence }}%</div>
+        <div class="result-mini-bar-wrap">
+          <div class="result-mini-bar" style="width: {{ confidence }}%"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SCORE STATS -->
+    <div class="stats-row">
+      <div class="stat-card">
+        <div class="stat-icon">💬</div>
+        <div class="stat-value">{{ comm_score }}/{{ session.get('comm_total', 10) }}</div>
+        <div class="stat-label">Communication</div>
+        <div class="stat-detail">Score: {{ "%.1f"|format(comm_scaled) }}/10</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon">🧠</div>
+        <div class="stat-value">{{ apt_score }}/{{ session.get('apt_total', 10) }}</div>
+        <div class="stat-label">Aptitude</div>
+        <div class="stat-detail">Score: {{ "%.1f"|format(apt_scaled) }}/10</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon">⚡</div>
+        <div class="stat-value">{{ "%.1f"|format(skill_score) }}/10</div>
+        <div class="stat-label">Skill Score</div>
+        <div class="stat-detail">Combined Average</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon">📚</div>
+        <div class="stat-value">{{ "%.1f"|format(average_marks) }}%</div>
+        <div class="stat-label">Academic Avg</div>
+        <div class="stat-detail">10th + 12th + Degree</div>
+      </div>
+    </div>
+
+    <!-- ACADEMIC PERFORMANCE -->
+    <div class="marks-card">
+      <h4>📊 Academic Performance</h4>
+      <div class="marks-row">
+        {% for label, val in [('10th', tenth), ('12th', twelfth), ('Degree', degree)] %}
+        <div class="mark-item">
+          <div class="mark-label">{{ label }}</div>
+          <div class="mark-bar-wrap">
+            <div class="mark-bar" style="width: {{ val }}%"></div>
+          </div>
+          <div class="mark-val">{{ "%.1f"|format(val) }}%</div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- PLACEMENT PROBABILITY CHART -->
+    <div class="chart-card">
+      <h4>📊 Eligibility Probability Analysis</h4>
+      <div class="chart-wrap">
+        <canvas id="probabilityChart"></canvas>
+      </div>
+    </div>
+
+    <!-- CAREER RECOMMENDATIONS -->
+    <div class="career-card">
+      <h4>🎯 Career Recommendations</h4>
+      <div class="career-grid">
+        {% for c in careers %}
+        <div class="career-item">
+          <span class="career-icon">{{ c.icon }}</span>
+          <div>
+            <strong>{{ c.title }}</strong>
+            <p>{{ c.reason }}</p>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- LEARNING PATH -->
+    <div class="learning-card">
+      <h4>📚 Personalized Learning Path</h4>
+      <div class="learning-list">
+        {% for item in learning_path %}
+        <div class="learning-item priority-{{ item.priority.lower() }}">
+          <span class="learning-icon">{{ item.icon }}</span>
+          <div class="learning-content">
+            <strong>{{ item.area }}</strong>
+            <p>{{ item.action }}</p>
+          </div>
+          <span class="priority-badge">{{ item.priority }}</span>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- WHY THIS RESULT -->
+    <div class="explanation-card">
+      <h4>🔍 Why This Result?</h4>
+      <ul class="explanation-list">
+        {% for reason in explanations %}
+        <li>{{ reason }}</li>
+        {% endfor %}
+      </ul>
+    </div>
+
+    <!-- SUGGESTIONS -->
+    <div class="suggestions-card">
+      <h4>💡 Personalized Suggestions</h4>
+      <ul class="suggestions-list">
+        {% for tip in suggestions %}
+        <li>{{ tip }}</li>
+        {% endfor %}
+      </ul>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════════════════════════ -->
+    <!-- COMPANY ELIGIBILITY SECTIONS                                       -->
+    <!-- ═══════════════════════════════════════════════════════════════════ -->
+
+    <!-- ── ELIGIBLE COMPANIES ── -->
+    {% if eligible_companies %}
+    <div class="co-section-hdr eligible" onclick="toggleSection('sec-eligible', this)">
+      <span>✅</span>
+      <span>Eligible Companies</span>
+      <span style="font-size:.82rem; font-weight:400; color:#86efac; margin-left:4px;">({{ eligible_companies|length }})</span>
+      <span class="co-toggle open">▼</span>
+    </div>
+    <div id="sec-eligible">
+      <div class="co-grid">
+        {% for c in eligible_companies %}
+        <div class="co-card eligible">
+          <div class="co-top">
+            <div style="display:flex; align-items:center;">
+              <span class="co-logo">{{ c.logo }}</span>
+              <div>
+                <div class="co-name">{{ c.name }}</div>
+                <div class="co-domain">{{ c.tier }} · {{ c.domain }}</div>
+              </div>
+            </div>
+            <span class="co-tier">{{ c.tier }}</span>
+          </div>
+          <div class="co-chips">
+            <span class="co-chip role">💼 {{ c.suggested_role }}</span>
+            <span class="co-chip salary">💰 {{ c.expected_salary }}</span>
+          </div>
+          <hr class="co-hr"/>
+          <div class="co-reason pass">
+            <span class="ri">✓</span>
+            <span>Your profile meets all criteria for <strong>{{ c.name }}</strong></span>
+          </div>
+          {% if c.partial %}
+            {% for p in c.partial %}
+            <div class="co-reason warn"><span class="ri">⚠</span><span>{{ p }}</span></div>
+            {% endfor %}
+          {% endif %}
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- ── PARTIALLY ELIGIBLE COMPANIES ── -->
+    {% if partial_companies %}
+    <div class="co-section-hdr partial" onclick="toggleSection('sec-partial', this)">
+      <span>⚠️</span>
+      <span>Partially Eligible Companies</span>
+      <span style="font-size:.82rem; font-weight:400; color:#fcd34d; margin-left:4px;">({{ partial_companies|length }})</span>
+      <span class="co-toggle open">▼</span>
+    </div>
+    <div id="sec-partial">
+      <div class="co-grid">
+        {% for c in partial_companies %}
+        <div class="co-card partial">
+          <div class="co-top">
+            <div style="display:flex; align-items:center;">
+              <span class="co-logo">{{ c.logo }}</span>
+              <div>
+                <div class="co-name">{{ c.name }}</div>
+                <div class="co-domain">{{ c.tier }} · {{ c.domain }}</div>
+              </div>
+            </div>
+            <span class="co-tier">{{ c.tier }}</span>
+          </div>
+          <div class="co-chips">
+            <span class="co-chip role">💼 {{ c.suggested_role }}</span>
+            <span class="co-chip salary">💰 {{ c.expected_salary }}</span>
+          </div>
+          <hr class="co-hr"/>
+          <div class="co-reason pass">
+            <span class="ri">✓</span>
+            <span>Academic and skill criteria met</span>
+          </div>
+          {% for p in c.partial %}
+          <div class="co-reason warn"><span class="ri">⚠</span><span>{{ p }}</span></div>
+          {% endfor %}
+          {% if c.skill_tips %}
+          <div class="co-tips">
+            <div class="co-tips-lbl">🔧 How to improve</div>
+            {% for tip in c.skill_tips %}
+            <div class="co-tip"><span class="ti">→</span><span>{{ tip }}</span></div>
+            {% endfor %}
+          </div>
+          {% endif %}
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- ── NOT ELIGIBLE COMPANIES ── -->
+    {% if ineligible_companies %}
+    <div class="co-section-hdr ineligible" onclick="toggleSection('sec-ineligible', this)">
+      <span>❌</span>
+      <span>Not Eligible Companies</span>
+      <span style="font-size:.82rem; font-weight:400; color:#fca5a5; margin-left:4px;">({{ ineligible_companies|length }})</span>
+      <span class="co-toggle">▼</span>
+    </div>
+    <div id="sec-ineligible" style="display:none;">
+      <div class="co-grid">
+        {% for c in ineligible_companies %}
+        <div class="co-card ineligible">
+          <div class="co-top">
+            <div style="display:flex; align-items:center;">
+              <span class="co-logo">{{ c.logo }}</span>
+              <div>
+                <div class="co-name">{{ c.name }}</div>
+                <div class="co-domain">{{ c.tier }} · {{ c.domain }}</div>
+              </div>
+            </div>
+            <span class="co-tier">{{ c.tier }}</span>
+          </div>
+          <div class="co-chips">
+            <span class="co-chip role">💼 {{ c.suggested_role }}</span>
+            <span class="co-chip salary">💰 {{ c.expected_salary }}</span>
+          </div>
+          <hr class="co-hr"/>
+          {% for r in c.reasons %}
+          <div class="co-reason fail">
+            <span class="ri">✗</span>
+            <span>Not eligible for <strong>{{ c.name }}</strong> because {{ r }}</span>
+          </div>
+          {% endfor %}
+          {% for p in c.partial %}
+          <div class="co-reason warn"><span class="ri">⚠</span><span>{{ p }}</span></div>
+          {% endfor %}
+          {% if c.skill_tips %}
+          <div class="co-tips">
+            <div class="co-tips-lbl">🔧 How to improve</div>
+            {% for tip in c.skill_tips %}
+            <div class="co-tip"><span class="ti">→</span><span>{{ tip }}</span></div>
+            {% endfor %}
+          </div>
+          {% endif %}
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- TEST REVIEW -->
+    {% if full_review %}
+    <div class="test-review-card">
+      <h4>📄 Test Review</h4>
+      {% if full_review.get('time_exceeded') %}
+      <div class="alert-box">
+        ⚠ Time limit exceeded. Test was auto-submitted after {{ "%.0f"|format(full_review.get('elapsed_time', 0) / 60) }} minutes.
+      </div>
+      {% endif %}
+      <div class="review-tabs">
+        <button class="tab-btn active" onclick="showTab('comm-review')">Communication Review</button>
+        <button class="tab-btn" onclick="showTab('apt-review')">Aptitude Review</button>
+      </div>
+      <div id="comm-review" class="review-section active">
+        <h5>💬 Communication Questions Review</h5>
+        {% if full_review.get('comm_details') %}
+        {% for detail in full_review.comm_details %}
+        <div class="review-question {{ 'correct' if detail.is_correct else 'incorrect' }}">
+          <div class="review-header">
+            <span class="question-num">Q{{ loop.index }}</span>
+            <span class="result-badge {{ 'correct' if detail.is_correct else 'incorrect' }}">
+              {{ '✓ Correct' if detail.is_correct else '✗ Incorrect' }}
+            </span>
+          </div>
+          <p class="review-question-text">{{ detail.question }}</p>
+          <div class="review-answers">
+            <div class="answer-row">
+              <strong>Your Answer:</strong>
+              <span class="user-answer {{ 'correct' if detail.is_correct else 'incorrect' }}">
+                {{ detail.user_answer or 'Not answered' }}
+              </span>
+            </div>
+            {% if not detail.is_correct %}
+            <div class="answer-row">
+              <strong>Correct Answer:</strong>
+              <span class="correct-answer">{{ detail.correct_answer }}</span>
+            </div>
+            {% endif %}
+          </div>
+        </div>
+        {% endfor %}
+        {% else %}
+        <p>No communication questions available for review.</p>
+        {% endif %}
+      </div>
+      <div id="apt-review" class="review-section">
+        <h5>🧠 Aptitude Questions Review</h5>
+        {% if full_review.get('apt_details') %}
+        {% for detail in full_review.apt_details %}
+        <div class="review-question {{ 'correct' if detail.is_correct else 'incorrect' }}">
+          <div class="review-header">
+            <span class="question-num">Q{{ loop.index + 20 }}</span>
+            <span class="result-badge {{ 'correct' if detail.is_correct else 'incorrect' }}">
+              {{ '✓ Correct' if detail.is_correct else '✗ Incorrect' }}
+            </span>
+          </div>
+          <p class="review-question-text">{{ detail.question }}</p>
+          <div class="review-answers">
+            <div class="answer-row">
+              <strong>Your Answer:</strong>
+              <span class="user-answer {{ 'correct' if detail.is_correct else 'incorrect' }}">
+                {{ detail.user_answer or 'Not answered' }}
+              </span>
+            </div>
+            {% if not detail.is_correct %}
+            <div class="answer-row">
+              <strong>Correct Answer:</strong>
+              <span class="correct-answer">{{ detail.correct_answer }}</span>
+            </div>
+            {% endif %}
+          </div>
+        </div>
+        {% endfor %}
+        {% else %}
+        <p>No aptitude questions available for review.</p>
+        {% endif %}
+      </div>
+    </div>
+    {% endif %}
+
+    <div class="form-footer">
+      <a href="{{ url_for('job_opportunities') }}" class="btn-primary">💼 Job Opportunities</a>
+      <a href="{{ url_for('company_eligibility') }}" class="btn-primary">🏢 Full Company Report</a>
+      <a href="{{ url_for('practice_session') }}" class="btn-primary">Start Practice Session</a>
+      <a href="{{ url_for('home') }}" class="btn-secondary">Start Over</a>
+    </div>
+  </div>
+
+  <script>
+    /* ── Chart ── */
+    const ctx = document.getElementById('probabilityChart').getContext('2d');
+    new Chart(ctx, {
+      type: 'bar',
+      data: {
+        labels: ['Eligibility Score', 'Communication', 'Aptitude', 'Academic Avg', 'Profile Score'],
+        datasets: [{
+          label: 'Score (%)',
+          data: [
+            {{ confidence }},
+            {{ comm_scaled * 10 }},
+            {{ apt_scaled * 10 }},
+            {{ average_marks }},
+            {{ profile_score }}
+          ],
+          backgroundColor: '#6366f1',
+          borderRadius: 6,
+          borderSkipped: false,
+        }]
+      },
+      options: {
+        responsive: true,
+        plugins: {
+          legend: { display: false },
+          tooltip: { callbacks: { label: ctx => ctx.parsed.y.toFixed(1) + '%' } }
+        },
+        scales: {
+          y: { beginAtZero: true, max: 100, ticks: { callback: v => v + '%' } }
+        }
+      }
+    });
+
+    /* ── Test Review Tabs ── */
+    function showTab(tabId) {
+      document.querySelectorAll('.review-section').forEach(s => s.classList.remove('active'));
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      const tab = document.getElementById(tabId);
+      if (tab) tab.classList.add('active');
+      event.target.classList.add('active');
+    }
+
+    /* ── Company Section Toggle ── */
+    function toggleSection(id, hdr) {
+      const el   = document.getElementById(id);
+      const icon = hdr.querySelector('.co-toggle');
+      if (el.style.display === 'none') {
+        el.style.display = '';
+        icon.classList.add('open');
+      } else {
+        el.style.display = 'none';
+        icon.classList.remove('open');
+      }
+    }
+  </script>
+
+  <footer>
+    © 2024 Predictive Analytics for Student Employability. All rights reserved.
+  </footer>
+</body>
+</html>

@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>{% block title %}Student Employability{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}"/>
+</head>
+<body>
+  <div class="dashboard-header">
+    <h1>🎓 Student Employability Predictor</h1>
+    <nav>
+      <a href="{{ url_for('home') }}" class="btn-secondary">Home</a>
+      <a href="{{ url_for('assessment') }}" class="btn-secondary">Assessment</a>
+    </nav>
+  </div>
+
+  <div class="page-wrapper">
+    {% block content %}{% endblock %}
+  </div>
+
+  <footer>
+    © 2024 Predictive Analytics for Student Employability. All rights reserved.
+  </footer>
+
+  <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+</body>
+</html>

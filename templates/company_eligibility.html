@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Company Eligibility</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css"/>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}"/>
+  <style>
+    body { background:#0f172a; color:#f1f5f9; }
+    .page-top { background:#1e293b; border-bottom:2px solid #6366f1; padding:14px 32px; display:flex; align-items:center; justify-content:space-between; position:sticky; top:0; z-index:100; }
+    .page-top h1 { font-size:1rem; font-weight:700; margin:0; }
+
+    /* stat cards */
+    .stat-box { background:#1e293b; border:1px solid rgba(255,255,255,.1); border-radius:12px; padding:18px 12px; text-align:center; }
+    .stat-num  { font-size:2rem; font-weight:800; line-height:1; }
+
+    /* filter form */
+    .filter-card { background:#1e293b; border:1px solid rgba(255,255,255,.1); border-radius:12px; padding:20px 24px; }
+    .form-check-label { font-size:.9rem; color:#f1f5f9; }
+    .form-check-input:checked { background-color:#6366f1; border-color:#6366f1; }
+
+    /* company card */
+    .company-card {
+      background:#1e293b;
+      border:1px solid rgba(255,255,255,.1);
+      border-radius:12px;
+      padding:20px;
+      transition:transform .15s, border-color .15s;
+      height:100%;
+    }
+    .company-card:hover { transform:translateY(-2px); border-color:#6366f1; }
+    .company-card.eligible     { border-left:4px solid #22c55e; }
+    .company-card.partial      { border-left:4px solid #f59e0b; }
+    .company-card.not-eligible { border-left:4px solid #f87171; }
+
+    .company-logo { font-size:1.8rem; }
+    .company-name { font-size:1rem; font-weight:700; }
+    .company-meta { font-size:.75rem; color:#94a3b8; }
+
+    .badge-eligible     { background:rgba(34,197,94,.15);  color:#22c55e; border:1px solid rgba(34,197,94,.3);  }
+    .badge-partial      { background:rgba(245,158,11,.15); color:#f59e0b; border:1px solid rgba(245,158,11,.3); }
+    .badge-not-eligible { background:rgba(248,113,113,.15);color:#f87171; border:1px solid rgba(248,113,113,.3);}
+    .status-badge { font-size:.75rem; font-weight:700; padding:4px 12px; border-radius:20px; white-space:nowrap; }
+
+    .reason-item { font-size:.8rem; padding:4px 0; display:flex; gap:6px; align-items:flex-start; }
+    .reason-item .icon { flex-shrink:0; margin-top:1px; }
+    .reason-fail    { color:#fca5a5; }
+    .reason-partial { color:#fcd34d; }
+    .reason-pass    { color:#86efac; }
+
+    .criteria-row { display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; }
+    .crit-chip { font-size:.7rem; padding:3px 9px; border-radius:20px; background:rgba(99,102,241,.12); color:#a5b4fc; border:1px solid rgba(99,102,241,.25); }
+
+    /* filter buttons */
+    .filter-btn-group .btn { font-size:.82rem; font-weight:600; }
+
+    /* search */
+    .search-dark { background:#1e293b; border:1.5px solid rgba(255,255,255,.1); color:#f1f5f9; border-radius:8px; }
+    .search-dark:focus { background:#1e293b; border-color:#6366f1; color:#f1f5f9; box-shadow:none; }
+    .search-dark::placeholder { color:#475569; }
+
+    footer { background:#1e293b; border-top:1px solid rgba(255,255,255,.1); color:#94a3b8; font-size:.82rem; }
+    #noCards { color:#94a3b8; }
+  </style>
+</head>
+<body>
+
+<!-- TOP NAV -->
+<div class="page-top">
+  <h1>🏢 Company Eligibility Engine</h1>
+  <div class="d-flex gap-2">
+    <a href="{{ url_for('result') }}" class="btn btn-outline-secondary btn-sm">← Back to Results</a>
+    <a href="{{ url_for('home') }}"   class="btn btn-outline-secondary btn-sm">Home</a>
+  </div>
+</div>
+
+<div class="container-fluid px-4 py-4" style="max-width:1400px;">
+
+  <!-- PAGE HEADER -->
+  <div class="text-center mb-4">
+    {% if student_name %}
+    <p class="text-secondary small mb-1">Results for <strong class="text-light">{{ student_name }}</strong></p>
+    {% endif %}
+    <h2 class="fw-bold mb-1" style="background:linear-gradient(135deg,#a5b4fc,#6366f1);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;">
+      Company Eligibility Report
+    </h2>
+    <p class="text-secondary small">Your profile compared against criteria for 20 companies</p>
+  </div>
+
+  <!-- PROFILE SNAPSHOT -->
+  <div class="row g-2 mb-4 justify-content-center">
+    {% for label, val, unit in [('10th', tenth, '%'), ('12th', twelfth, '%'), ('Degree', degree, '%'), ('Aptitude', apt, '/10'), ('Communication', comm, '/10')] %}
+    <div class="col-6 col-md-2">
+      <div class="stat-box">
+        <div class="stat-num" style="font-size:1.3rem;">{{ "%.1f"|format(val) }}{{ unit }}</div>
+        <div style="font-size:.72rem; color:#94a3b8; text-transform:uppercase; letter-spacing:.05em; margin-top:4px;">{{ label }}</div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+
+  <!-- SUMMARY STATS -->
+  <div class="row g-3 mb-4">
+    <div class="col-4">
+      <div class="stat-box">
+        <div class="stat-num text-success">{{ eligible_count }}</div>
+        <div style="font-size:.75rem; color:#94a3b8; text-transform:uppercase; letter-spacing:.05em; margin-top:4px;">✅ Eligible</div>
+      </div>
+    </div>
+    <div class="col-4">
+      <div class="stat-box">
+        <div class="stat-num text-warning">{{ partial_count }}</div>
+        <div style="font-size:.75rem; color:#94a3b8; text-transform:uppercase; letter-spacing:.05em; margin-top:4px;">⚠️ Partially Eligible</div>
+      </div>
+    </div>
+    <div class="col-4">
+      <div class="stat-box">
+        <div class="stat-num text-danger">{{ ineligible_count }}</div>
+        <div style="font-size:.75rem; color:#94a3b8; text-transform:uppercase; letter-spacing:.05em; margin-top:4px;">❌ Not Eligible</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CERTIFICATION / INTERNSHIP TOGGLE -->
+  <div class="filter-card mb-4">
+    <form method="POST" action="{{ url_for('company_eligibility') }}" class="d-flex flex-wrap align-items-center gap-4">
+      <span class="fw-semibold" style="font-size:.9rem;">Update your profile:</span>
+      <div class="form-check form-switch mb-0">
+        <input class="form-check-input" type="checkbox" name="has_cert" id="hasCert" value="yes"
+               {{ 'checked' if has_cert }} onchange="this.form.submit()"/>
+        <label class="form-check-label" for="hasCert">🏆 I have a Certification</label>
+      </div>
+      <div class="form-check form-switch mb-0">
+        <input class="form-check-input" type="checkbox" name="has_internship" id="hasInternship" value="yes"
+               {{ 'checked' if has_internship }} onchange="this.form.submit()"/>
+        <label class="form-check-label" for="hasInternship">💼 I have Internship Experience</label>
+      </div>
+      <!-- preserve the other checkbox value when one changes -->
+      {% if has_cert %}<input type="hidden" name="has_cert" value="yes">{% endif %}
+      {% if has_internship %}<input type="hidden" name="has_internship" value="yes">{% endif %}
+    </form>
+  </div>
+
+  <!-- SEARCH & FILTER -->
+  <div class="d-flex flex-wrap gap-2 align-items-center mb-3">
+    <input type="text" id="searchInput" class="form-control search-dark" style="max-width:260px;"
+           placeholder="🔍 Search company..." oninput="applyFilters()"/>
+    <div class="btn-group filter-btn-group" role="group">
+      <button class="btn btn-outline-secondary active" onclick="setFilter('all', this)">All (20)</button>
+      <button class="btn btn-outline-success"          onclick="setFilter('eligible', this)">✅ Eligible ({{ eligible_count }})</button>
+      <button class="btn btn-outline-warning"          onclick="setFilter('partial', this)">⚠️ Partial ({{ partial_count }})</button>
+      <button class="btn btn-outline-danger"           onclick="setFilter('not-eligible', this)">❌ Not Eligible ({{ ineligible_count }})</button>
+    </div>
+    <select id="tierFilter" class="form-select search-dark" style="max-width:200px;" onchange="applyFilters()">
+      <option value="">🏷️ All Tiers</option>
+      <option>Mass Recruiter</option>
+      <option>Product Company</option>
+      <option>MAANG</option>
+      <option>MNC</option>
+      <option>Startup / Unicorn</option>
+      <option>Consulting</option>
+    </select>
+  </div>
+
+  <!-- COMPANY CARDS GRID -->
+  <div class="row g-3" id="cardsGrid">
+    {% for c in companies %}
+    {% set status_class = 'eligible' if c.status == 'Eligible' else ('partial' if c.status == 'Partially Eligible' else 'not-eligible') %}
+    {% set badge_class  = 'badge-eligible' if c.status == 'Eligible' else ('badge-partial' if c.status == 'Partially Eligible' else 'badge-not-eligible') %}
+    <div class="col-12 col-md-6 col-xl-4 company-col"
+         data-status="{{ status_class }}"
+         data-name="{{ c.name | lower }}"
+         data-tier="{{ c.tier }}">
+      <div class="company-card {{ status_class }}">
+
+        <!-- Card Header -->
+        <div class="d-flex align-items-center justify-content-between mb-3">
+          <div class="d-flex align-items-center gap-2">
+            <span class="company-logo">{{ c.logo }}</span>
+            <div>
+              <div class="company-name">{{ c.name }}</div>
+              <div class="company-meta">{{ c.tier }} · {{ c.domain }}</div>
+            </div>
+          </div>
+          <span class="status-badge {{ badge_class }}">
+            {% if c.status == 'Eligible' %}✅ Eligible
+            {% elif c.status == 'Partially Eligible' %}⚠️ Partial
+            {% else %}❌ Not Eligible{% endif %}
+          </span>
+        </div>
+
+        <!-- Criteria chips -->
+        <div class="criteria-row mb-3">
+          <span class="crit-chip">10th ≥ {{ c.min_tenth }}%</span>
+          <span class="crit-chip">12th ≥ {{ c.min_twelfth }}%</span>
+          <span class="crit-chip">Degree ≥ {{ c.min_degree }}%</span>
+          <span class="crit-chip">Apt ≥ {{ c.min_apt }}/10</span>
+          <span class="crit-chip">Comm ≥ {{ c.min_comm }}/10</span>
+          {% if c.needs_cert %}<span class="crit-chip">🏆 Cert</span>{% endif %}
+          {% if c.needs_internship %}<span class="crit-chip">💼 Internship</span>{% endif %}
+        </div>
+
+        <!-- Reasons -->
+        <div>
+          {% if c.reasons %}
+            {% for r in c.reasons %}
+            <div class="reason-item reason-fail">
+              <span class="icon">✗</span>
+              <span>Not eligible for <strong>{{ c.name }}</strong> because {{ r }}</span>
+            </div>
+            {% endfor %}
+          {% endif %}
+
+          {% if c.partial %}
+            {% for p in c.partial %}
+            <div class="reason-item reason-partial">
+              <span class="icon">⚠</span>
+              <span>{{ p }}</span>
+            </div>
+            {% endfor %}
+          {% endif %}
+
+          {% if c.status == 'Eligible' and not c.partial %}
+            <div class="reason-item reason-pass">
+              <span class="icon">✓</span>
+              <span>Your profile meets all criteria for <strong>{{ c.name }}</strong></span>
+            </div>
+          {% endif %}
+
+          {% if c.status == 'Partially Eligible' and not c.reasons %}
+            <div class="reason-item reason-pass">
+              <span class="icon">✓</span>
+              <span>Academic and skill criteria met — address the points above to strengthen your application</span>
+            </div>
+          {% endif %}
+        </div>
+
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+
+  <div id="noCards" class="text-center py-5 d-none">
+    <div style="font-size:2rem;">🔍</div>
+    <p class="mt-2">No companies match your filter.</p>
+  </div>
+
+  <!-- FOOTER ACTIONS -->
+  <div class="d-flex justify-content-center gap-3 mt-5">
+    <a href="{{ url_for('result') }}"           class="btn btn-outline-secondary">← Back to Results</a>
+    <a href="{{ url_for('practice_session') }}" class="btn btn-primary" style="background:#6366f1; border-color:#6366f1;">🎯 Practice Session</a>
+    <a href="{{ url_for('home') }}"             class="btn btn-outline-secondary">🏠 Home</a>
+  </div>
+
+</div>
+
+<footer class="text-center py-3 mt-5">
+  © 2024 Predictive Analytics for Student Employability. All rights reserved.
+</footer>
+
+<script>
+  let activeFilter = 'all';
+
+  function setFilter(value, btn) {
+    activeFilter = value;
+    document.querySelectorAll('.filter-btn-group .btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    applyFilters();
+  }
+
+  function applyFilters() {
+    const query = document.getElementById('searchInput').value.toLowerCase().trim();
+    const tier  = document.getElementById('tierFilter').value.toLowerCase();
+    const cols  = document.querySelectorAll('.company-col');
+    let visible = 0;
+
+    cols.forEach(col => {
+      const name   = col.dataset.name   || '';
+      const status = col.dataset.status || '';
+      const ctier  = (col.dataset.tier  || '').toLowerCase();
+
+      const matchSearch = !query || name.includes(query);
+      const matchFilter = activeFilter === 'all' || status === activeFilter;
+      const matchTier   = !tier || ctier === tier;
+
+      if (matchSearch && matchFilter && matchTier) {
+        col.style.display = '';
+        visible++;
+      } else {
+        col.style.display = 'none';
+      }
+    });
+
+    document.getElementById('noCards').classList.toggle('d-none', visible > 0);
+  }
+</script>
+
+</body>
+</html>

@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Admin Login</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}"/>
+</head>
+<body class="page-home">
+  <div class="hero-wrapper">
+    <div class="hero-card">
+      <div class="hero-icon">🔐</div>
+      <h2 class="hero-title">Admin Login</h2>
+      <p class="hero-subtitle">Enter your credentials to access the dashboard</p>
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for cat, msg in messages %}
+        <div class="alert-box">{{ msg }}</div>
+        {% endfor %}
+      {% endwith %}
+
+      <form method="POST" class="login-form">
+        <div class="form-group">
+          <label for="username">Username</label>
+          <input type="text" id="username" name="username" placeholder="admin" required/>
+        </div>
+        <div class="form-group">
+          <label for="password">Password</label>
+          <input type="password" id="password" name="password" placeholder="••••••••" required/>
+        </div>
+        <button type="submit" class="btn-primary" style="width:100%; justify-content:center;">
+          Login
+        </button>
+      </form>
+      <p style="margin-top:16px; font-size:.85rem; color:#6b7280;">
+        <a href="{{ url_for('login') }}" style="color:#1f2937; font-weight:600;">← Student Login</a>
+      </p>
+    </div>
+  </div>
+</body>
+</html>

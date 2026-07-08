@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Prediction History</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css"/>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"/>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}"/>
+  <style>
+    body { background:#0f172a; color:#f1f5f9; }
+    .navbar-custom { background:#1e293b; border-bottom:2px solid #6366f1; }
+    .card-dark { background:#1e293b; border:1px solid rgba(255,255,255,.1); border-radius:12px; }
+    .tbl { --bs-table-bg:transparent; --bs-table-hover-bg:rgba(99,102,241,.08); color:#f1f5f9; }
+    .tbl thead th { background:#273549; color:#94a3b8; font-size:.72rem; text-transform:uppercase; letter-spacing:.06em; border-bottom:2px solid #6366f1; white-space:nowrap; }
+    .tbl td { vertical-align:middle; border-color:rgba(255,255,255,.07); white-space:nowrap; font-size:.82rem; }
+    .search-dark { background:#1e293b; border:1.5px solid rgba(255,255,255,.1); color:#f1f5f9; border-radius:8px; }
+    .search-dark:focus { background:#1e293b; border-color:#6366f1; color:#f1f5f9; box-shadow:none; }
+    .search-dark::placeholder { color:#475569; }
+    .stat-box { background:#1e293b; border:1px solid rgba(255,255,255,.1); border-radius:12px; padding:18px 14px; text-align:center; }
+    .stat-num { font-size:1.8rem; font-weight:800; }
+    .stat-lbl { font-size:.72rem; color:#94a3b8; text-transform:uppercase; letter-spacing:.05em; }
+    .avatar { width:28px; height:28px; background:linear-gradient(135deg,#6366f1,#4f46e5); color:#fff; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-size:.75rem; font-weight:700; }
+    footer { background:#1e293b; border-top:1px solid rgba(255,255,255,.1); color:#94a3b8; font-size:.82rem; }
+  </style>
+</head>
+<body>
+
+<nav class="navbar navbar-custom px-4 py-2 d-flex justify-content-between align-items-center sticky-top">
+  <span class="fw-bold fs-6">📋 Prediction History</span>
+  <div class="d-flex gap-2">
+    <a href="{{ url_for('admin_dashboard') }}" class="btn btn-outline-primary btn-sm">← Dashboard</a>
+    <a href="{{ url_for('admin_logout') }}"    class="btn btn-outline-secondary btn-sm">Logout</a>
+  </div>
+</nav>
+
+<div class="container-fluid px-4 py-4" style="max-width:1500px;">
+
+  <div class="text-center mb-4">
+    <h2 class="fw-bold" style="background:linear-gradient(135deg,#a5b4fc,#6366f1);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;">
+      Full Prediction History
+    </h2>
+    <p class="text-secondary small">Every prediction attempt stored in the database</p>
+  </div>
+
+  <!-- STATS -->
+  <div class="row g-3 mb-4">
+    {% for icon, val, lbl, cls in [
+        ('👥', stats.total_students,  'Students',       ''),
+        ('📊', stats.total_history,   'Total Attempts', ''),
+        ('✅', stats.placed,          'Placed',         'text-success'),
+        ('🏆', stats.eligible,        'Eligible',       'text-success'),
+        ('❌', stats.not_eligible,    'Not Eligible',   'text-danger'),
+        ('📈', stats.placement_rate|string + '%', 'Placement Rate', '')
+    ] %}
+    <div class="col-6 col-md-2">
+      <div class="stat-box">
+        <div style="font-size:1.4rem;">{{ icon }}</div>
+        <div class="stat-num {{ cls }}">{{ val }}</div>
+        <div class="stat-lbl">{{ lbl }}</div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+
+  <!-- SEARCH -->
+  <div class="d-flex gap-2 mb-3 flex-wrap">
+    <input type="text" id="searchInput" class="form-control search-dark" style="max-width:280px;"
+           placeholder="🔍 Search name or roll..." oninput="filterRows()"/>
+    <select id="placementFilter" class="form-select search-dark" style="max-width:160px;" onchange="filterRows()">
+      <option value="">All Placements</option>
+      <option value="YES">✅ Placed</option>
+      <option value="NO">❌ Not Placed</option>
+    </select>
+    <select id="eligFilter" class="form-select search-dark" style="max-width:180px;" onchange="filterRows()">
+      <option value="">All Eligibility</option>
+      <option value="Eligible">Eligible</option>
+      <option value="Not Eligible">Not Eligible</option>
+    </select>
+  </div>
+
+  <!-- TABLE -->
+  {% if history %}
+  <div class="card-dark mb-3" style="overflow:hidden;">
+    <div style="overflow-x:auto; max-height:600px; overflow-y:auto;">
+      <table class="table tbl table-hover mb-0" id="histTable">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Student</th>
+            <th>Roll No.</th>
+            <th>10th</th>
+            <th>12th</th>
+            <th>Degree</th>
+            <th>Comm</th>
+            <th>Apt</th>
+            <th>Profile</th>
+            <th>Placement</th>
+            <th>Salary</th>
+            <th>Eligibility</th>
+            <th>Suggested Companies</th>
+            <th>Date</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for r in history %}
+          <tr class="hist-row"
+              data-name="{{ r.name | lower }}"
+              data-roll="{{ r.roll_number | lower }}"
+              data-placement="{{ r.placement }}"
+              data-elig="{{ r.eligibility_status }}">
+            <td class="text-secondary">{{ loop.index }}</td>
+            <td>
+              <div class="d-flex align-items-center gap-2">
+                <span class="avatar">{{ r.name[0].upper() if r.name else '?' }}</span>
+                <strong style="font-size:.85rem;">{{ r.name }}</strong>
+              </div>
+            </td>
+            <td><code class="text-secondary" style="font-size:.78rem;">{{ r.roll_number }}</code></td>
+            <td>{{ "%.1f"|format(r.tenth) }}%</td>
+            <td>{{ "%.1f"|format(r.twelfth) }}%</td>
+            <td>{{ "%.1f"|format(r.degree) }}%</td>
+            <td>{{ "%.1f"|format(r.comm_score) }}/10</td>
+            <td>{{ "%.1f"|format(r.apt_score) }}/10</td>
+            <td>
+              <span style="background:rgba(99,102,241,.15);color:#a5b4fc;border:1px solid rgba(99,102,241,.3);border-radius:20px;padding:2px 10px;font-size:.72rem;font-weight:700;">
+                {{ "%.1f"|format(r.profile_score) }}
+              </span>
+            </td>
+            <td>
+              {% if r.placement == 'YES' %}
+                <span class="badge bg-success">✅ Placed</span>
+              {% else %}
+                <span class="badge bg-danger">❌ Not Placed</span>
+              {% endif %}
+            </td>
+            <td>
+              {% if r.placement == 'YES' and r.salary %}
+                <span class="fw-bold text-warning">{{ "%.1f"|format(r.salary) }} LPA</span>
+              {% else %}
+                <span class="text-secondary">—</span>
+              {% endif %}
+            </td>
+            <td>
+              {% if r.eligibility_status == 'Eligible' %}
+                <span class="badge bg-success">Eligible</span>
+              {% else %}
+                <span class="badge bg-danger">Not Eligible</span>
+              {% endif %}
+            </td>
+            <td>
+              <div style="display:flex;flex-wrap:wrap;gap:3px;max-width:200px;">
+                {% for c in r.suggested_companies %}
+                <span style="background:rgba(99,102,241,.12);color:#a5b4fc;border:1px solid rgba(99,102,241,.25);border-radius:20px;padding:1px 7px;font-size:.65rem;font-weight:600;">{{ c }}</span>
+                {% endfor %}
+              </div>
+            </td>
+            <td class="text-secondary" style="font-size:.75rem;">{{ r.created_at }}</td>
+            <td>
+              <a href="{{ url_for('admin_record', result_id=r.id) }}"
+                 class="btn btn-outline-secondary btn-sm" style="font-size:.7rem;padding:3px 8px;">
+                <i class="bi bi-eye"></i>
+              </a>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div id="noRows" class="text-center py-4 text-secondary d-none">No records match your filter.</div>
+  </div>
+  <p class="text-secondary small text-end" id="rowCount">Showing {{ history|length }} of {{ history|length }} records</p>
+
+  {% else %}
+  <div class="text-center py-5 text-secondary">
+    <div style="font-size:2.5rem;">📭</div>
+    <p class="mt-2">No prediction history yet.</p>
+  </div>
+  {% endif %}
+
+</div>
+
+<footer class="text-center py-3 mt-4">
+  © 2024 Predictive Analytics for Student Employability. All rights reserved.
+</footer>
+
+<script>
+  function filterRows() {
+    const q    = document.getElementById('searchInput').value.toLowerCase().trim();
+    const plac = document.getElementById('placementFilter').value;
+    const elig = document.getElementById('eligFilter').value;
+    const rows = document.querySelectorAll('.hist-row');
+    let vis = 0;
+    rows.forEach(r => {
+      const match = (!q    || r.dataset.name.includes(q) || r.dataset.roll.includes(q))
+                 && (!plac || r.dataset.placement === plac)
+                 && (!elig || r.dataset.elig === elig);
+      r.style.display = match ? '' : 'none';
+      if (match) vis++;
+    });
+    document.getElementById('rowCount').textContent = `Showing ${vis} of ${rows.length} records`;
+    document.getElementById('noRows').classList.toggle('d-none', vis > 0);
+  }
+</script>
+</body>
+</html>

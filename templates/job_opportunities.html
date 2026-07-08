@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Job Opportunities</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css"/>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}"/>
+  <style>
+    body { background: #0f172a; color: #f1f5f9; }
+
+    /* ── Navbar ── */
+    .top-nav {
+      background: #1e293b; border-bottom: 2px solid #6366f1;
+      padding: 13px 32px; display: flex; align-items: center;
+      justify-content: space-between; position: sticky; top: 0; z-index: 100;
+    }
+    .top-nav h1 { font-size: 1rem; font-weight: 700; margin: 0; }
+
+    /* ── Page header gradient text ── */
+    .page-title {
+      background: linear-gradient(135deg, #a5b4fc, #6366f1);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      background-clip: text; font-weight: 800;
+    }
+
+    /* ── Source badge ── */
+    .source-badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: .75rem; font-weight: 700; padding: 4px 12px;
+      border-radius: 20px; letter-spacing: .04em;
+    }
+    .source-badge.live     { background: rgba(34,197,94,.15);  color: #22c55e; border: 1px solid rgba(34,197,94,.3); }
+    .source-badge.fallback { background: rgba(245,158,11,.15); color: #f59e0b; border: 1px solid rgba(245,158,11,.3); }
+
+    /* ── Search bar ── */
+    .search-dark {
+      background: #1e293b; border: 1.5px solid rgba(255,255,255,.1);
+      color: #f1f5f9; border-radius: 8px;
+    }
+    .search-dark:focus {
+      background: #1e293b; border-color: #6366f1;
+      color: #f1f5f9; box-shadow: none;
+    }
+    .search-dark::placeholder { color: #475569; }
+
+    /* ── Job card ── */
+    .job-card {
+      background: #1e293b;
+      border: 1px solid rgba(255,255,255,.08);
+      border-radius: 14px; padding: 22px;
+      transition: transform .18s, border-color .18s, box-shadow .18s;
+      height: 100%; display: flex; flex-direction: column;
+    }
+    .job-card:hover {
+      transform: translateY(-4px);
+      border-color: rgba(99,102,241,.5);
+      box-shadow: 0 10px 32px rgba(0,0,0,.45);
+    }
+
+    .job-icon {
+      width: 48px; height: 48px; border-radius: 12px;
+      background: rgba(99,102,241,.15); border: 1px solid rgba(99,102,241,.25);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.5rem; flex-shrink: 0;
+    }
+    .job-company { font-size: .82rem; color: #94a3b8; margin-bottom: 2px; }
+    .job-role    { font-size: 1rem; font-weight: 700; color: #f1f5f9; margin-bottom: 6px; line-height: 1.3; }
+
+    .job-meta { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    .job-chip {
+      font-size: .7rem; padding: 3px 10px; border-radius: 20px;
+      border: 1px solid rgba(255,255,255,.08);
+      background: rgba(255,255,255,.04); color: #cbd5e1;
+      display: flex; align-items: center; gap: 4px;
+    }
+    .job-chip.location { color: #93c5fd; background: rgba(59,130,246,.08); border-color: rgba(59,130,246,.2); }
+    .job-chip.salary   { color: #86efac; background: rgba(34,197,94,.08);  border-color: rgba(34,197,94,.2); }
+
+    .job-tags { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 14px; }
+    .job-tag {
+      font-size: .65rem; font-weight: 600; padding: 2px 8px;
+      border-radius: 20px; background: rgba(99,102,241,.12);
+      color: #a5b4fc; border: 1px solid rgba(99,102,241,.2);
+      text-transform: uppercase; letter-spacing: .04em;
+    }
+
+    .apply-btn {
+      display: block; text-align: center; text-decoration: none;
+      background: linear-gradient(135deg, #6366f1, #4f46e5);
+      color: #fff; border-radius: 8px; padding: 9px 0;
+      font-size: .85rem; font-weight: 700; margin-top: auto;
+      transition: box-shadow .2s, transform .15s;
+      border: none;
+    }
+    .apply-btn:hover {
+      color: #fff; box-shadow: 0 4px 16px rgba(99,102,241,.5);
+      transform: translateY(-1px);
+    }
+
+    /* ── Fallback alert ── */
+    .fallback-alert {
+      background: rgba(245,158,11,.1); border: 1px solid rgba(245,158,11,.3);
+      border-radius: 10px; padding: 14px 18px; color: #fcd34d;
+      font-size: .88rem; display: flex; align-items: flex-start; gap: 10px;
+    }
+
+    /* ── Stat cards ── */
+    .stat-mini {
+      background: #1e293b; border: 1px solid rgba(255,255,255,.08);
+      border-radius: 10px; padding: 14px 16px; text-align: center;
+    }
+    .stat-mini .val { font-size: 1.4rem; font-weight: 800; }
+    .stat-mini .lbl { font-size: .72rem; color: #94a3b8; text-transform: uppercase; letter-spacing: .05em; }
+
+    footer { background: #1e293b; border-top: 1px solid rgba(255,255,255,.08); color: #94a3b8; font-size: .82rem; }
+
+    #noJobs { color: #94a3b8; }
+  </style>
+</head>
+<body>
+
+<!-- TOP NAV -->
+<nav class="top-nav">
+  <h1>💼 Job Opportunities</h1>
+  <div class="d-flex gap-2">
+    <a href="{{ url_for('result') }}"  class="btn btn-outline-secondary btn-sm">← Results</a>
+    <a href="{{ url_for('home') }}"    class="btn btn-outline-secondary btn-sm">Home</a>
+  </div>
+</nav>
+
+<div class="container-fluid px-4 py-4" style="max-width:1400px;">
+
+  <!-- PAGE HEADER -->
+  <div class="text-center mb-4">
+    {% if student_name %}
+    <p class="text-secondary small mb-1">Personalised for <strong class="text-light">{{ student_name }}</strong></p>
+    {% endif %}
+    <h2 class="page-title mb-1">Real-Time Job Opportunities</h2>
+    <p class="text-secondary small mb-3">Jobs matched to your skills · Comm {{ "%.1f"|format(comm) }}/10 · Apt {{ "%.1f"|format(apt) }}/10</p>
+
+    <!-- Source badge -->
+    {% if source == 'api' %}
+    <span class="source-badge live">🟢 Live — Remotive API · searched "{{ query }}"</span>
+    {% else %}
+    <span class="source-badge fallback">🟡 Curated — Live API unavailable</span>
+    {% endif %}
+  </div>
+
+  <!-- API error notice -->
+  {% if api_error %}
+  <div class="fallback-alert mb-4">
+    <span style="font-size:1.1rem; flex-shrink:0;">⚠️</span>
+    <span>{{ api_error }}</span>
+  </div>
+  {% endif %}
+
+  <!-- STATS ROW -->
+  <div class="row g-3 mb-4">
+    <div class="col-6 col-md-3">
+      <div class="stat-mini">
+        <div class="val text-primary">{{ jobs|length }}</div>
+        <div class="lbl">Jobs Found</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="stat-mini">
+        <div class="val" style="color:#a5b4fc;">{{ "%.1f"|format(comm) }}/10</div>
+        <div class="lbl">Comm Score</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="stat-mini">
+        <div class="val" style="color:#86efac;">{{ "%.1f"|format(apt) }}/10</div>
+        <div class="lbl">Apt Score</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="stat-mini">
+        <div class="val" style="color:#fcd34d;">{{ query | title }}</div>
+        <div class="lbl">Search Term</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SEARCH & FILTER -->
+  <div class="d-flex flex-wrap gap-2 align-items-center mb-4">
+    <input type="text" id="jobSearch" class="form-control search-dark"
+           style="max-width:300px;" placeholder="🔍 Search role or company..."
+           oninput="filterJobs()"/>
+    <select id="locationFilter" class="form-select search-dark" style="max-width:200px;"
+            onchange="filterJobs()">
+      <option value="">📍 All Locations</option>
+      <option value="remote">Remote</option>
+      <option value="india">India</option>
+      <option value="hybrid">Hybrid</option>
+    </select>
+  </div>
+
+  <!-- JOB CARDS GRID -->
+  {% if jobs %}
+  <div class="row g-4" id="jobGrid">
+    {% for job in jobs %}
+    <div class="col-12 col-md-6 col-xl-4 job-col"
+         data-role="{{ job.role | lower }}"
+         data-company="{{ job.company | lower }}"
+         data-location="{{ job.location | lower }}">
+      <div class="job-card">
+
+        <!-- Card header -->
+        <div class="d-flex align-items-center gap-3 mb-3">
+          <div class="job-icon">{{ job.icon }}</div>
+          <div style="min-width:0;">
+            <div class="job-company">{{ job.company }}</div>
+            <div class="job-role">{{ job.role }}</div>
+          </div>
+        </div>
+
+        <!-- Meta chips -->
+        <div class="job-meta">
+          <span class="job-chip location">📍 {{ job.location }}</span>
+          <span class="job-chip salary">💰 {{ job.salary }}</span>
+        </div>
+
+        <!-- Tags -->
+        {% if job.tags %}
+        <div class="job-tags">
+          {% for tag in job.tags %}
+          <span class="job-tag">{{ tag }}</span>
+          {% endfor %}
+        </div>
+        {% endif %}
+
+        <!-- Apply button -->
+        <a href="{{ job.url }}" target="_blank" rel="noopener noreferrer"
+           class="apply-btn">
+          Apply Now →
+        </a>
+
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+
+  <div id="noJobs" class="text-center py-5 d-none">
+    <div style="font-size:2rem;">🔍</div>
+    <p class="mt-2">No jobs match your search. Try a different keyword.</p>
+  </div>
+
+  {% else %}
+  <div class="text-center py-5 text-secondary">
+    <div style="font-size:2.5rem;">📭</div>
+    <p class="mt-2">No job listings available right now. Please try again later.</p>
+  </div>
+  {% endif %}
+
+  <!-- FOOTER ACTIONS -->
+  <div class="d-flex justify-content-center gap-3 mt-5 flex-wrap">
+    <a href="{{ url_for('result') }}"           class="btn btn-outline-secondary">← Back to Results</a>
+    <a href="{{ url_for('company_eligibility') }}" class="btn btn-outline-secondary">🏢 Company Eligibility</a>
+    <a href="{{ url_for('practice_session') }}" class="btn btn-primary" style="background:#6366f1;border-color:#6366f1;">🎯 Practice Session</a>
+    <a href="{{ url_for('home') }}"             class="btn btn-outline-secondary">🏠 Home</a>
+  </div>
+
+</div>
+
+<footer class="text-center py-3 mt-5">
+  © 2024 Predictive Analytics for Student Employability. All rights reserved.
+  {% if source == 'api' %}· Job data powered by <a href="https://remotive.com" target="_blank" style="color:#6366f1;">Remotive</a>{% endif %}
+</footer>
+
+<script>
+  function filterJobs() {
+    const query    = document.getElementById('jobSearch').value.toLowerCase().trim();
+    const location = document.getElementById('locationFilter').value.toLowerCase();
+    const cols     = document.querySelectorAll('.job-col');
+    let visible    = 0;
+
+    cols.forEach(col => {
+      const role    = col.dataset.role    || '';
+      const company = col.dataset.company || '';
+      const loc     = col.dataset.location || '';
+
+      const matchSearch   = !query    || role.includes(query) || company.includes(query);
+      const matchLocation = !location || loc.includes(location);
+
+      if (matchSearch && matchLocation) {
+        col.style.display = '';
+        visible++;
+      } else {
+        col.style.display = 'none';
+      }
+    });
+
+    document.getElementById('noJobs').classList.toggle('d-none', visible > 0);
+  }
+</script>
+
+</body>
+</html>

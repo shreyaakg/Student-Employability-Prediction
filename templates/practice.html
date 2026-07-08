@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Adaptive Practice Session</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}"/>
+  <style>
+    .topic-tag {
+      display: inline-block; font-size: .65rem; font-weight: 700;
+      padding: 2px 8px; border-radius: 20px;
+      background: rgba(99,102,241,.15); color: #a5b4fc;
+      border: 1px solid rgba(99,102,241,.25);
+      text-transform: uppercase; letter-spacing: .05em;
+    }
+    .q-dot {
+      width: 26px; height: 26px; border-radius: 50%;
+      background: #273549; border: 1.5px solid rgba(255,255,255,.12);
+      display: inline-flex; align-items: center; justify-content: center;
+      font-size: .62rem; color: #94a3b8; font-weight: 700;
+      cursor: pointer; transition: background .2s;
+    }
+    .q-dot.done { background: #22c55e; border-color: #22c55e; color: #fff; }
+  </style>
+</head>
+<body>
+  <div class="dashboard-header">
+    <h1>🎓 Student Employability Predictor</h1>
+    <a href="{{ url_for('result') }}" class="btn-secondary">Back to Results</a>
+  </div>
+
+  <div class="page-wrapper">
+    <div class="page-header">
+      <h2>🎯 Adaptive Practice Session</h2>
+      <p>Personalized questions based on your performance</p>
+    </div>
+
+    <!-- Performance Summary -->
+    <div class="practice-summary-card">
+      <h3>📊 Your Performance Summary</h3>
+      <div class="score-row">
+        <div class="score-item">
+          <span class="score-icon">💬</span>
+          <div class="score-info">
+            <div class="score-value">{{ comm_score }}/20</div>
+            <div class="score-label">Communication</div>
+            <div class="difficulty-badge difficulty-{{ practice_data.comm_level }}">
+              {{ practice_data.comm_level.title() }} Level
+            </div>
+          </div>
+        </div>
+        <div class="score-item">
+          <span class="score-icon">🧠</span>
+          <div class="score-info">
+            <div class="score-value">{{ apt_score }}/20</div>
+            <div class="score-label">Aptitude</div>
+            <div class="difficulty-badge difficulty-{{ practice_data.apt_level }}">
+              {{ practice_data.apt_level.title() }} Level
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Progress bar -->
+    <div class="progress-bar-wrap" style="margin-bottom:6px;">
+      <div class="progress-bar" id="practiceProgress" style="width:0%"></div>
+    </div>
+    <p class="progress-label" id="practiceLabel">0 / {{ (practice_data.comm|length) + (practice_data.apt|length) }} answered</p>
+
+    <!-- Question dot navigator -->
+    <div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:20px;justify-content:center;">
+      {% for q in practice_data.comm %}
+      <div class="q-dot" id="pdot_comm_{{ loop.index0 }}"
+           onclick="document.getElementById('pcard_comm_{{ loop.index0 }}').scrollIntoView({behavior:'smooth',block:'center'})">
+        {{ loop.index }}
+      </div>
+      {% endfor %}
+      {% for q in practice_data.apt %}
+      <div class="q-dot" id="pdot_apt_{{ loop.index0 }}"
+           onclick="document.getElementById('pcard_apt_{{ loop.index0 }}').scrollIntoView({behavior:'smooth',block:'center'})">
+        {{ loop.index + practice_data.comm|length }}
+      </div>
+      {% endfor %}
+    </div>
+
+    <form method="POST" action="{{ url_for('practice_result') }}" class="practice-form" id="practiceForm">
+
+      <!-- Communication Questions -->
+      <div class="section-header">
+        <span class="section-icon">💬</span>
+        <h3>Communication Questions</h3>
+        <span class="section-badge">{{ practice_data.comm|length }} Questions · {{ practice_data.comm_level.title() }} Level</span>
+      </div>
+
+      {% for q in practice_data.comm %}
+      {% set q_idx = loop.index0 %}
+      <div class="question-card" id="pcard_comm_{{ q_idx }}">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;">
+          <div class="question-num">Q{{ loop.index }}</div>
+          {% if q.topic is defined %}
+          <span class="topic-tag">{{ q.topic }}</span>
+          {% else %}
+          <span class="topic-tag">Communication</span>
+          {% endif %}
+        </div>
+        <p class="question-text">{{ q.q }}</p>
+        <div class="options-grid">
+          {% for opt in q.shuffled_options %}
+          <label class="option-label">
+            <input type="radio" name="comm_{{ q_idx }}" value="{{ opt }}"
+                   onchange="markPractice('comm_{{ q_idx }}','pcard_comm_{{ q_idx }}','pdot_comm_{{ q_idx }}')"/>
+            <span class="option-text">{{ opt }}</span>
+          </label>
+          {% endfor %}
+        </div>
+      </div>
+      {% endfor %}
+
+      <!-- Aptitude Questions -->
+      <div class="section-header">
+        <span class="section-icon">🧠</span>
+        <h3>Aptitude Questions</h3>
+        <span class="section-badge">{{ practice_data.apt|length }} Questions · {{ practice_data.apt_level.title() }} Level</span>
+      </div>
+
+      {% set comm_len = practice_data.comm|length %}
+      {% for q in practice_data.apt %}
+      {% set q_idx = loop.index0 %}
+      <div class="question-card" id="pcard_apt_{{ q_idx }}">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;">
+          <div class="question-num">Q{{ loop.index + comm_len }}</div>
+          {% if q.category is defined %}
+          <span class="topic-tag">{{ q.category }}</span>
+          {% else %}
+          <span class="topic-tag">Aptitude</span>
+          {% endif %}
+        </div>
+        <p class="question-text">{{ q.q }}</p>
+        <div class="options-grid">
+          {% for opt in q.shuffled_options %}
+          <label class="option-label">
+            <input type="radio" name="apt_{{ q_idx }}" value="{{ opt }}"
+                   onchange="markPractice('apt_{{ q_idx }}','pcard_apt_{{ q_idx }}','pdot_apt_{{ q_idx }}')"/>
+            <span class="option-text">{{ opt }}</span>
+          </label>
+          {% endfor %}
+        </div>
+      </div>
+      {% endfor %}
+
+      <div class="form-footer">
+        <button type="submit" class="btn-primary">Submit Practice Session</button>
+        <a href="{{ url_for('download_practice') }}" class="btn-download">📄 Download Practice PDF</a>
+        <a href="{{ url_for('result') }}" class="btn-secondary">Cancel</a>
+      </div>
+    </form>
+  </div>
+
+  <footer>
+    © 2024 Predictive Analytics for Student Employability. All rights reserved.
+  </footer>
+
+  <script>
+    const practiceAnswered = new Set();
+    const PRACTICE_TOTAL = {{ (practice_data.comm|length) + (practice_data.apt|length) }};
+
+    function markPractice(name, cardId, dotId) {
+      practiceAnswered.add(name);
+      const card = document.getElementById(cardId);
+      if (card) card.classList.add('answered');
+      const dot = document.getElementById(dotId);
+      if (dot) dot.classList.add('done');
+      const pct = Math.round((practiceAnswered.size / PRACTICE_TOTAL) * 100);
+      document.getElementById('practiceProgress').style.width = pct + '%';
+      document.getElementById('practiceLabel').textContent =
+        practiceAnswered.size + ' / ' + PRACTICE_TOTAL + ' answered';
+    }
+  </script>
+</body>
+</html>

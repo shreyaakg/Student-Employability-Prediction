@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Assessment Test</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}"/>
+  <style>
+    .topic-tag {
+      display: inline-block; font-size: .65rem; font-weight: 700;
+      padding: 2px 8px; border-radius: 20px;
+      background: rgba(99,102,241,.15); color: #a5b4fc;
+      border: 1px solid rgba(99,102,241,.25);
+      text-transform: uppercase; letter-spacing: .05em;
+    }
+    .q-dot {
+      width: 26px; height: 26px; border-radius: 50%;
+      background: #273549; border: 1.5px solid rgba(255,255,255,.12);
+      display: inline-flex; align-items: center; justify-content: center;
+      font-size: .62rem; color: #94a3b8; font-weight: 700;
+      cursor: pointer; transition: background .2s;
+    }
+    .q-dot.done { background: #22c55e; border-color: #22c55e; color: #fff; }
+  </style>
+</head>
+<body>
+  <div class="dashboard-header">
+    <h1>🎓 Student Employability Predictor</h1>
+  </div>
+
+  <!-- FIXED TIMER WIDGET -->
+  <div class="timer-widget" id="timerWidget">
+    <span class="timer-icon">⏱</span>
+    <span class="timer-label">Time Left</span>
+    <span class="timer-display" id="timerDisplay">10:00</span>
+    <div class="timer-bar-wrap">
+      <div class="timer-bar" id="timerBar"></div>
+    </div>
+  </div>
+
+  <div class="page-wrapper">
+    <div class="page-header">
+      <h2>Assessment Test</h2>
+      <p>Answer all 40 questions. Section A: 20 Communication · Section B: 20 Aptitude</p>
+
+      <!-- PROGRESS BAR -->
+      <div class="progress-bar-wrap" style="margin-top:14px;">
+        <div class="progress-bar" id="progressBar" style="width:0%"></div>
+      </div>
+      <p class="progress-label" id="progressLabel">0 / 40 answered</p>
+
+      <!-- QUESTION DOT NAVIGATOR -->
+      <div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:12px;justify-content:center;">
+        {% for q in comm_questions %}
+        <div class="q-dot" id="dot_comm_{{ loop.index0 }}"
+             onclick="document.getElementById('comm_card_{{ loop.index0 }}').scrollIntoView({behavior:'smooth',block:'center'})">
+          {{ loop.index }}
+        </div>
+        {% endfor %}
+        {% for q in apt_questions %}
+        <div class="q-dot" id="dot_apt_{{ loop.index0 }}"
+             onclick="document.getElementById('apt_card_{{ loop.index0 }}').scrollIntoView({behavior:'smooth',block:'center'})">
+          {{ loop.index + 20 }}
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <form method="POST" id="testForm" action="{{ url_for('submit_test') }}">
+
+      <!-- ── SECTION A: COMMUNICATION ── -->
+      <div class="section-header">
+        <span class="section-icon">💬</span>
+        <h3>Section A: Communication Skills</h3>
+        <span class="section-badge">20 Questions · Grammar · Vocabulary · Professional · Email</span>
+      </div>
+
+      {% for q in comm_questions %}
+      {% set q_idx = loop.index0 %}
+      <div class="question-card" id="comm_card_{{ q_idx }}">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;">
+          <div class="question-num">Q{{ loop.index }}</div>
+          {% if q.topic is defined %}
+          <span class="topic-tag">{{ q.topic }}</span>
+          {% else %}
+          <span class="topic-tag">Communication</span>
+          {% endif %}
+        </div>
+        <p class="question-text">{{ q.q }}</p>
+        <div class="options-grid">
+          {% for opt in q.shuffled_options %}
+          <label class="option-label">
+            <input type="radio"
+                   name="comm_{{ q_idx }}"
+                   value="{{ opt }}"
+                   onchange="markAnswered('comm_{{ q_idx }}','comm_card_{{ q_idx }}','dot_comm_{{ q_idx }}')"/>
+            <span class="option-text">{{ opt }}</span>
+          </label>
+          {% endfor %}
+        </div>
+      </div>
+      {% endfor %}
+
+      <!-- ── SECTION B: APTITUDE ── -->
+      <div class="section-header">
+        <span class="section-icon">🧠</span>
+        <h3>Section B: Aptitude</h3>
+        <span class="section-badge">20 Questions · Quantitative · Logical · Analytical</span>
+      </div>
+
+      {% for q in apt_questions %}
+      {% set q_idx = loop.index0 %}
+      <div class="question-card" id="apt_card_{{ q_idx }}">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;">
+          <div class="question-num">Q{{ loop.index + 20 }}</div>
+          {% if q.category is defined %}
+          <span class="topic-tag">{{ q.category }}</span>
+          {% else %}
+          <span class="topic-tag">Aptitude</span>
+          {% endif %}
+        </div>
+        <p class="question-text">{{ q.q }}</p>
+        <div class="options-grid">
+          {% for opt in q.shuffled_options %}
+          <label class="option-label">
+            <input type="radio"
+                   name="apt_{{ q_idx }}"
+                   value="{{ opt }}"
+                   onchange="markAnswered('apt_{{ q_idx }}','apt_card_{{ q_idx }}','dot_apt_{{ q_idx }}')"/>
+            <span class="option-text">{{ opt }}</span>
+          </label>
+          {% endfor %}
+        </div>
+      </div>
+      {% endfor %}
+
+      <input type="hidden" name="elapsed_seconds" id="elapsedField" value="0"/>
+
+      <div class="form-footer">
+        <p class="unanswered-msg hidden" id="unansweredMsg">
+          ⚠ Please answer all 40 questions before submitting.
+        </p>
+        <button type="submit" class="btn-primary" id="submitTestBtn">
+          Submit Test &amp; Get Results
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <script>
+    // ── Timer ──────────────────────────────────────────────────────────────────
+    const DURATION    = 600; // 10 minutes
+    const TOTAL_Q     = 40;
+    const STORAGE_KEY = 'test_start_epoch';
+
+    let startEpoch = parseInt(localStorage.getItem(STORAGE_KEY) || '0', 10);
+    const now = Math.floor(Date.now() / 1000);
+    if (!startEpoch || (now - startEpoch) >= DURATION) {
+      startEpoch = now;
+      localStorage.setItem(STORAGE_KEY, startEpoch);
+    }
+
+    const display      = document.getElementById('timerDisplay');
+    const timerBar     = document.getElementById('timerBar');
+    const timerWidget  = document.getElementById('timerWidget');
+    const elapsedField = document.getElementById('elapsedField');
+    const form         = document.getElementById('testForm');
+
+    function lockForm() {
+      document.querySelectorAll('#testForm input[type="radio"]').forEach(el => el.disabled = true);
+      document.getElementById('submitTestBtn').disabled = true;
+    }
+
+    function autoSubmit() {
+      lockForm();
+      timerWidget.classList.add('timer-expired');
+      display.textContent = '00:00';
+      elapsedField.value  = DURATION;
+      setTimeout(() => { localStorage.removeItem(STORAGE_KEY); form.submit(); }, 800);
+    }
+
+    function tick() {
+      const elapsed  = Math.floor(Date.now() / 1000) - startEpoch;
+      const timeLeft = DURATION - elapsed;
+      if (timeLeft <= 0) { clearInterval(timerInterval); autoSubmit(); return; }
+      elapsedField.value = elapsed;
+      const mins = Math.floor(timeLeft / 60);
+      const secs = timeLeft % 60;
+      display.textContent = mins + ':' + (secs < 10 ? '0' : '') + secs;
+      timerBar.style.width = ((timeLeft / DURATION) * 100) + '%';
+      timerWidget.classList.remove('timer-warning', 'timer-urgent');
+      if (timeLeft <= 120) timerWidget.classList.add('timer-warning');
+      if (timeLeft <= 30)  timerWidget.classList.add('timer-urgent');
+    }
+    tick();
+    const timerInterval = setInterval(tick, 1000);
+
+    // ── Progress & dots ────────────────────────────────────────────────────────
+    const answered = new Set();
+
+    function markAnswered(name, cardId, dotId) {
+      answered.add(name);
+      const card = document.getElementById(cardId);
+      if (card) card.classList.add('answered');
+      const dot = document.getElementById(dotId);
+      if (dot) dot.classList.add('done');
+      const pct = Math.round((answered.size / TOTAL_Q) * 100);
+      document.getElementById('progressBar').style.width = pct + '%';
+      document.getElementById('progressLabel').textContent =
+        answered.size + ' / ' + TOTAL_Q + ' answered';
+    }
+
+    // ── Submit validation ──────────────────────────────────────────────────────
+    form.addEventListener('submit', function(e) {
+      const elapsed = Math.floor(Date.now() / 1000) - startEpoch;
+      localStorage.removeItem(STORAGE_KEY);
+      if (elapsed >= DURATION) { return; }
+      if (answered.size < TOTAL_Q) {
+        // Soft warning — show message then submit after 1.2 s
+        // Do NOT permanently block with e.preventDefault()
+        const msg = document.getElementById('unansweredMsg');
+        if (msg) {
+          msg.textContent = '\u26a0 ' + (TOTAL_Q - answered.size) + ' question(s) unanswered — submitting now...';
+          msg.classList.remove('hidden');
+        }
+        e.preventDefault();
+        setTimeout(function() { form.submit(); }, 1200);
+      }
+    });
+    // Ensure button is never stuck disabled after a failed attempt
+    document.getElementById('submitTestBtn').disabled = false;
+  </script>
+</body>
+</html>

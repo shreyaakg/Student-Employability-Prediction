@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Student Employability Assessment System</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css"/>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"/>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}"/>
+  <style>
+    /* ── Animated gradient background ── */
+    body {
+      min-height: 100vh;
+      background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 40%, #0f172a 100%);
+      background-size: 400% 400%;
+      animation: bgShift 12s ease infinite;
+      overflow-x: hidden;
+    }
+    @keyframes bgShift {
+      0%   { background-position: 0% 50%; }
+      50%  { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+
+    /* ── Floating orbs ── */
+    .orb {
+      position: fixed; border-radius: 50%; filter: blur(80px);
+      pointer-events: none; z-index: 0; animation: float 8s ease-in-out infinite;
+    }
+    .orb-1 { width: 400px; height: 400px; background: rgba(99,102,241,.18); top: -100px; right: -100px; animation-delay: 0s; }
+    .orb-2 { width: 300px; height: 300px; background: rgba(34,197,94,.10);  bottom: -80px; left: -80px;  animation-delay: 3s; }
+    .orb-3 { width: 200px; height: 200px; background: rgba(168,85,247,.12); top: 50%; left: 30%;        animation-delay: 6s; }
+    @keyframes float {
+      0%, 100% { transform: translateY(0) scale(1); }
+      50%       { transform: translateY(-30px) scale(1.05); }
+    }
+
+    /* ── Main wrapper ── */
+    .home-wrapper {
+      position: relative; z-index: 1;
+      min-height: 100vh;
+      display: flex; align-items: center; justify-content: center;
+      padding: 40px 16px;
+    }
+
+    /* ── Glassmorphism hero card ── */
+    .glass-hero {
+      background: rgba(255,255,255,0.04);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      border: 1px solid rgba(255,255,255,0.10);
+      border-radius: 24px;
+      padding: 52px 44px 44px;
+      max-width: 560px; width: 100%;
+      box-shadow: 0 24px 64px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.08);
+      text-align: center;
+    }
+
+    /* ── Badge ── */
+    .hero-badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: rgba(99,102,241,.15); border: 1px solid rgba(99,102,241,.35);
+      color: #a5b4fc; font-size: .72rem; font-weight: 700;
+      padding: 5px 14px; border-radius: 20px; margin-bottom: 20px;
+      letter-spacing: .06em; text-transform: uppercase;
+    }
+    .badge-dot {
+      width: 6px; height: 6px; border-radius: 50%; background: #22c55e;
+      animation: pulse-dot 1.5s ease-in-out infinite;
+    }
+    @keyframes pulse-dot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50%       { opacity: .5; transform: scale(1.4); }
+    }
+
+    /* ── Hero icon ── */
+    .hero-icon-wrap {
+      width: 80px; height: 80px; border-radius: 20px; margin: 0 auto 20px;
+      background: linear-gradient(135deg, #6366f1, #4f46e5);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 2.2rem;
+      box-shadow: 0 8px 24px rgba(99,102,241,.45);
+      animation: iconPop .6s cubic-bezier(.34,1.56,.64,1) both;
+    }
+    @keyframes iconPop {
+      from { transform: scale(0.5); opacity: 0; }
+      to   { transform: scale(1);   opacity: 1; }
+    }
+
+    /* ── Title ── */
+    .hero-title {
+      font-size: 2.1rem; font-weight: 900; line-height: 1.2; margin-bottom: 14px;
+      background: linear-gradient(135deg, #e0e7ff, #a5b4fc, #818cf8);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .hero-subtitle { color: #94a3b8; font-size: .92rem; line-height: 1.75; margin-bottom: 32px; }
+
+    /* ── Analytics / step cards ── */
+    .step-cards { display: grid; grid-template-columns: repeat(3,1fr); gap: 12px; margin-bottom: 32px; }
+    .step-card {
+      background: rgba(255,255,255,.05);
+      border: 1px solid rgba(255,255,255,.08);
+      border-radius: 14px; padding: 18px 12px;
+      transition: transform .2s, border-color .2s, box-shadow .2s;
+      cursor: default;
+    }
+    .step-card:hover {
+      transform: translateY(-4px);
+      border-color: rgba(99,102,241,.5);
+      box-shadow: 0 8px 24px rgba(99,102,241,.2);
+    }
+    .step-card-icon {
+      width: 40px; height: 40px; border-radius: 10px; margin: 0 auto 10px;
+      display: flex; align-items: center; justify-content: center; font-size: 1.2rem;
+    }
+    .step-card-icon.blue   { background: rgba(99,102,241,.2);  }
+    .step-card-icon.green  { background: rgba(34,197,94,.2);   }
+    .step-card-icon.purple { background: rgba(168,85,247,.2);  }
+    .step-num-badge {
+      display: inline-block; font-size: .6rem; font-weight: 800;
+      background: rgba(99,102,241,.25); color: #a5b4fc;
+      padding: 1px 7px; border-radius: 20px; margin-bottom: 6px;
+      letter-spacing: .05em;
+    }
+    .step-card h3 { font-size: .82rem; font-weight: 700; color: #f1f5f9; margin-bottom: 4px; }
+    .step-card p  { font-size: .72rem; color: #64748b; margin: 0; line-height: 1.5; }
+
+    /* ── Verification badges row ── */
+    .verify-row {
+      display: flex; justify-content: center; gap: 10px;
+      flex-wrap: wrap; margin-bottom: 28px;
+    }
+    .verify-badge {
+      display: inline-flex; align-items: center; gap: 5px;
+      background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.08);
+      border-radius: 20px; padding: 5px 12px;
+      font-size: .7rem; font-weight: 600; color: #94a3b8;
+    }
+    .verify-badge i { font-size: .8rem; }
+    .verify-badge.green { color: #22c55e; border-color: rgba(34,197,94,.25); background: rgba(34,197,94,.06); }
+    .verify-badge.blue  { color: #60a5fa; border-color: rgba(96,165,250,.25); background: rgba(96,165,250,.06); }
+    .verify-badge.purple{ color: #c084fc; border-color: rgba(192,132,252,.25); background: rgba(192,132,252,.06); }
+
+    /* ── CTA button ── */
+    .btn-cta {
+      display: inline-flex; align-items: center; gap: 10px;
+      background: linear-gradient(135deg, #6366f1, #4f46e5);
+      color: #fff; border: none; border-radius: 12px;
+      padding: 14px 36px; font-size: 1rem; font-weight: 700;
+      text-decoration: none; letter-spacing: .02em;
+      box-shadow: 0 4px 20px rgba(99,102,241,.45);
+      transition: transform .2s, box-shadow .2s;
+      position: relative; overflow: hidden;
+    }
+    .btn-cta::after {
+      content: ''; position: absolute; inset: 0;
+      background: linear-gradient(135deg, rgba(255,255,255,.15), transparent);
+      opacity: 0; transition: opacity .2s;
+    }
+    .btn-cta:hover { color: #fff; transform: translateY(-2px); box-shadow: 0 8px 28px rgba(99,102,241,.6); }
+    .btn-cta:hover::after { opacity: 1; }
+    .btn-cta i { font-size: 1.1rem; transition: transform .2s; }
+    .btn-cta:hover i { transform: translateX(4px); }
+
+    /* ── Admin link ── */
+    .admin-link { margin-top: 18px; font-size: .8rem; color: #475569; }
+    .admin-link a { color: #6366f1; font-weight: 600; text-decoration: none; }
+    .admin-link a:hover { text-decoration: underline; }
+
+    /* ── Responsive ── */
+    @media (max-width: 480px) {
+      .glass-hero { padding: 36px 20px 32px; }
+      .hero-title  { font-size: 1.6rem; }
+      .step-cards  { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Background orbs -->
+  <div class="orb orb-1"></div>
+  <div class="orb orb-2"></div>
+  <div class="orb orb-3"></div>
+
+  <div class="home-wrapper">
+    <div class="glass-hero">
+
+      <!-- Live badge -->
+      <div class="hero-badge">
+        <span class="badge-dot"></span>
+        Advanced Analysis
+      </div>
+
+      <!-- Icon -->
+      <div class="hero-icon-wrap">🎓</div>
+
+      <!-- Title -->
+      <h1 class="hero-title">Student Employability<br/>Assessment System</h1>
+      <p class="hero-subtitle">
+        Upload your marksheets, take a skill evaluation test, and get a
+        comprehensive analysis of your employability and company eligibility.
+      </p>
+
+      <!-- Step cards -->
+      <div class="step-cards">
+        <div class="step-card">
+          <div class="step-card-icon blue"><i class="bi bi-cloud-upload" style="color:#818cf8;"></i></div>
+          <div class="step-num-badge">STEP 1</div>
+          <h3>Upload Marksheets</h3>
+          <p>Submit your 10th, 12th and degree documents</p>
+        </div>
+        <div class="step-card">
+          <div class="step-card-icon green"><i class="bi bi-pencil-square" style="color:#4ade80;"></i></div>
+          <div class="step-num-badge">STEP 2</div>
+          <h3>Take Test</h3>
+          <p>Complete communication and aptitude assessments</p>
+        </div>
+        <div class="step-card">
+          <div class="step-card-icon purple"><i class="bi bi-bar-chart-line" style="color:#c084fc;"></i></div>
+          <div class="step-num-badge">STEP 3</div>
+          <h3>View Result</h3>
+          <p>Get your eligibility assessment and skill evaluation report</p>
+        </div>
+      </div>
+
+      <!-- Verification badges -->
+      <div class="verify-row">
+        <span class="verify-badge green"><i class="bi bi-shield-check"></i> OCR Verified</span>
+        <span class="verify-badge blue"><i class="bi bi-cpu"></i> Advanced Analysis</span>
+        <span class="verify-badge purple"><i class="bi bi-building"></i> 20 Companies</span>
+      </div>
+
+      <!-- CTA -->
+      <a href="{{ url_for('login') }}" class="btn-cta">
+        Start Assessment <i class="bi bi-arrow-right"></i>
+      </a>
+
+      <p class="admin-link">
+        Admin? <a href="{{ url_for('admin_login') }}">Login here <i class="bi bi-lock"></i></a>
+      </p>
+    </div>
+  </div>
+</body>
+</html>

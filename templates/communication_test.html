@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}Communication Test - Student Employability{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h2>💬 Communication Skills Test</h2>
+  <p>Step 2 of 3 — Answer all questions carefully</p>
+</div>
+
+<div class="progress-bar-wrap">
+  <div class="progress-bar" style="width: 66%;"></div>
+</div>
+<p class="progress-label">Step 2 of 3</p>
+
+<form method="POST" action="/communication" style="margin-top:24px;">
+
+  {% set questions = [
+    ('q1',  'Identify the sentence with correct grammar:',
+      [('A','Neither of the students have completed their assignments.'),
+       ('B','Neither of the students has completed their assignments.'),
+       ('C','Neither of the students are completing their assignments.')]),
+    ('q2',  'Choose the word that best completes: "The manager\'s decision was _____ by the board."',
+      [('A','Ratified'), ('B','Rectified'), ('C','Ramified')]),
+    ('q3',  'Select the sentence with proper punctuation:',
+      [('A','The CEO said, "Innovation is key to success."'),
+       ('B','The CEO said, "Innovation is key to success".'),
+       ('C','The CEO said "Innovation is key to success."')]),
+    ('q4',  'What is the meaning of "Ubiquitous"?',
+      [('A','Present everywhere simultaneously'),
+       ('B','Extremely rare or unique'),
+       ('C','Questionable or doubtful')]),
+    ('q5',  'Identify the type of sentence: "Although it was raining, we decided to go hiking."',
+      [('A','Simple sentence'), ('B','Complex sentence'), ('C','Compound sentence')]),
+    ('q6',  'Choose the correct word: "The data _____ analyzed thoroughly."',
+      [('A','was'), ('B','were'), ('C','are')]),
+    ('q7',  'What is the antonym of "Ephemeral"?',
+      [('A','Permanent'), ('B','Temporary'), ('C','Fleeting')]),
+    ('q8',  'Identify the figure of speech: "The classroom was a zoo."',
+      [('A','Simile'), ('B','Metaphor'), ('C','Hyperbole')]),
+    ('q9',  'Choose the correctly spelled word:',
+      [('A','Accomodate'), ('B','Accommodate'), ('C','Acommodate')]),
+    ('q10', 'Select the sentence with correct subject-verb agreement:',
+      [('A','The team are playing well today.'),
+       ('B','The team is playing well today.'),
+       ('C','The team were playing well today.')])
+  ] %}
+
+  {% for name, text, options in questions %}
+  <div class="question-card">
+    <span class="question-num">Q{{ loop.index }}</span>
+    <p class="question-text">{{ text }}</p>
+    <div class="options-grid">
+      {% for val, label in options %}
+      <label class="option-label">
+        <input type="radio" name="{{ name }}" value="{{ val }}" required/>
+        <span class="option-text">{{ label }}</span>
+      </label>
+      {% endfor %}
+    </div>
+  </div>
+  {% endfor %}
+
+  <div class="form-footer">
+    <button type="submit" class="btn-primary">Next: Aptitude Test →</button>
+  </div>
+</form>
+{% endblock %}

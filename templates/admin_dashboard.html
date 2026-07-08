@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Admin Dashboard — Employability Assessment</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css"/>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}"/>
+  <style>
+    body { background: #0a0f1e; color: #e2e8f0; }
+    .navbar-custom { background: #0f172a; border-bottom: 2px solid #6366f1; box-shadow: 0 2px 20px rgba(99,102,241,.25); }
+    .card-dark { background: #111827; border: 1px solid rgba(99,102,241,.2); border-radius: 12px; box-shadow: 0 4px 24px rgba(0,0,0,.4); }
+    .table-dark-custom { --bs-table-bg: transparent; --bs-table-striped-bg: rgba(99,102,241,.04); --bs-table-hover-bg: rgba(99,102,241,.1); color: #e2e8f0; }
+    .table-dark-custom thead th { background: #1a2540; color: #a5b4fc; font-size: .75rem; text-transform: uppercase; letter-spacing: .08em; border-bottom: 2px solid #6366f1; white-space: nowrap; text-shadow: 0 0 8px rgba(165,180,252,.4); }
+    .table-dark-custom td { vertical-align: middle; border-color: rgba(99,102,241,.1); white-space: nowrap; color: #e2e8f0; }
+    .table-dark-custom tbody tr:hover td { color: #fff; }
+    .search-input { background: #111827; border: 1.5px solid rgba(99,102,241,.3); color: #e2e8f0; border-radius: 8px; }
+    .search-input:focus { background: #111827; border-color: #6366f1; color: #fff; box-shadow: 0 0 0 3px rgba(99,102,241,.15); }
+    .search-input::placeholder { color: #4b5563; }
+    .filter-btn-group .btn { font-size: .85rem; font-weight: 600; }
+    .company-tags { display: flex; flex-wrap: wrap; gap: 4px; }
+    .company-tag { background: rgba(99,102,241,.18); color: #c4b5fd; border: 1px solid rgba(99,102,241,.4); border-radius: 20px; padding: 2px 10px; font-size: .72rem; font-weight: 600; white-space: nowrap; }
+    .stat-card { background: #111827; border: 1px solid rgba(99,102,241,.2); border-radius: 12px; padding: 20px 16px; text-align: center; box-shadow: 0 4px 20px rgba(0,0,0,.3), inset 0 1px 0 rgba(255,255,255,.04); transition: border-color .2s, box-shadow .2s; }
+    .stat-card:hover { border-color: rgba(99,102,241,.5); box-shadow: 0 4px 24px rgba(99,102,241,.2); }
+    .stat-value { font-size: 1.8rem; font-weight: 800; color: #f1f5f9; }
+    .stat-label { font-size: .78rem; color: #94a3b8; text-transform: uppercase; letter-spacing: .06em; margin-top: 4px; }
+    .student-avatar { width:32px; height:32px; background: linear-gradient(135deg,#6366f1,#4f46e5); color:#fff; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-size:.85rem; font-weight:700; flex-shrink:0; box-shadow: 0 0 8px rgba(99,102,241,.4); }
+    .score-bar-wrap { background:#1e293b; border-radius:99px; height:5px; overflow:hidden; width:60px; }
+    .score-bar { height:100%; background:linear-gradient(90deg,#818cf8,#6366f1); border-radius:99px; box-shadow: 0 0 6px rgba(99,102,241,.5); }
+    .student-name-text { color: #e2e8f0; font-weight: 700; }
+    .roll-code { color: #94a3b8; font-family: monospace; font-size: .82rem; }
+    .score-text { color: #c4b5fd; font-weight: 600; }
+    footer { background: #0f172a; border-top: 1px solid rgba(99,102,241,.2); color: #64748b; font-size: .82rem; }
+    #noResults { color: #64748b; }
+  </style>
+</head>
+<body>
+
+<!-- NAVBAR -->
+<nav class="navbar navbar-custom px-4 py-2 d-flex justify-content-between align-items-center sticky-top">
+  <span class="fw-bold fs-6" style="color:#a5b4fc; text-shadow:0 0 12px rgba(165,180,252,.4)">🛡️ Employability Assessment — Admin</span>
+  <div class="d-flex gap-2">
+    <a href="{{ url_for('admin_history') }}" class="btn btn-outline-primary btn-sm">📋 Full History</a>
+    <a href="{{ url_for('admin_logout') }}" class="btn btn-outline-secondary btn-sm">Logout</a>
+  </div>
+</nav>
+
+<div class="container-fluid px-4 py-4" style="max-width:1500px;">
+
+  <!-- PAGE TITLE -->
+  <div class="text-center mb-4">
+    <h2 class="fw-bold" style="background:linear-gradient(135deg,#a5b4fc,#6366f1);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;">Student Employability Assessment Records</h2>
+    <p class="text-secondary small">All student results, skill evaluations and eligibility status</p>
+  </div>
+
+  {% if results %}
+
+  {# ── Compute eligibility & companies per record ── #}
+  {% set eligible_count = namespace(v=0) %}
+  {% for r in results %}
+    {% if r.apt_score >= 6 and r.comm_score >= 6 and r.salary and r.salary > 4 %}
+      {% set eligible_count.v = eligible_count.v + 1 %}
+    {% endif %}
+  {% endfor %}
+
+  {% set total      = results | length %}
+  {% set placed     = results | selectattr('placement','equalto','YES') | list | length %}
+  {% set not_placed = total - placed %}
+
+  <!-- STATS ROW -->
+  <div class="row g-3 mb-4">
+    <div class="col-6 col-md-3">
+      <div class="stat-card">
+        <div style="font-size:1.6rem;">👥</div>
+        <div class="stat-value">{{ total }}</div>
+        <div class="stat-label">Total Students</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="stat-card">
+        <div style="font-size:1.6rem;">✅</div>
+        <div class="stat-value text-success">{{ eligible_count.v }}</div>
+        <div class="stat-label">Eligible</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="stat-card">
+        <div style="font-size:1.6rem;">❌</div>
+        <div class="stat-value text-danger">{{ total - eligible_count.v }}</div>
+        <div class="stat-label">Not Eligible</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="stat-card">
+        <div style="font-size:1.6rem;">📈</div>
+        <div class="stat-value">{{ "%.0f"|format((placed / total * 100) if total > 0 else 0) }}%</div>
+        <div class="stat-label">Eligibility Rate</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SEARCH & FILTER -->
+  <div class="d-flex flex-wrap gap-2 align-items-center mb-3">
+    <input type="text" id="searchInput" class="form-control search-input" style="max-width:300px;"
+           placeholder="🔍 Search by name or roll number..." oninput="applyFilters()"/>
+
+    <div class="btn-group filter-btn-group" role="group">
+      <button class="btn btn-outline-secondary active" onclick="setFilter('ALL',this)">All</button>
+      <button class="btn btn-outline-success"          onclick="setFilter('ELIGIBLE',this)">✅ Eligible</button>
+      <button class="btn btn-outline-danger"           onclick="setFilter('NOT_ELIGIBLE',this)">❌ Not Eligible</button>
+    </div>
+
+    <select id="companyFilter" class="form-select search-input" style="max-width:220px;" onchange="applyFilters()">
+      <option value="">🏢 All Companies</option>
+      <option value="TCS">TCS</option>
+      <option value="Infosys">Infosys</option>
+      <option value="Wipro">Wipro</option>
+      <option value="Accenture">Accenture</option>
+      <option value="Cognizant">Cognizant</option>
+      <option value="HCL">HCL</option>
+      <option value="Tech Mahindra">Tech Mahindra</option>
+      <option value="Capgemini">Capgemini</option>
+    </select>
+  </div>
+
+  <!-- TABLE -->
+  <div class="card-dark mb-3" style="overflow:hidden;">
+    <div style="overflow-x:auto; max-height:560px; overflow-y:auto;">
+      <table class="table table-dark-custom table-striped table-hover mb-0" id="adminTable">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Student Name</th>
+            <th>Roll Number</th>
+            <th>Comm. Score</th>
+            <th>Apt. Score</th>
+            <th>Placement Eligibility</th>
+            <th>Predicted Salary</th>
+            <th>Eligibility</th>
+            <th>Suggested Companies</th>
+            <th>Date</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="tableBody">
+          {% for r in results %}
+          {% set is_eligible = (r.eligibility_status == 'Eligible') %}
+          {% set companies   = r.suggested_companies if r.suggested_companies is iterable and r.suggested_companies is not string else [] %}
+
+          <tr class="table-row"
+              data-name="{{ r.name | lower }}"
+              data-roll="{{ r.roll_number | lower }}"
+              data-eligible="{{ 'ELIGIBLE' if is_eligible else 'NOT_ELIGIBLE' }}"
+              data-companies="{{ companies | join(',') | lower }}">
+            <td class="text-secondary small" style="color:#64748b !important;">{{ loop.index }}</td>
+            <td>
+              <div class="d-flex align-items-center gap-2">
+                <span class="student-avatar">{{ r.name[0].upper() }}</span>
+                <strong class="student-name-text">{{ r.name }}</strong>
+              </div>
+            </td>
+            <td><code class="roll-code">{{ r.roll_number }}</code></td>
+            <td>
+              <div class="d-flex flex-column gap-1">
+                <span class="score-text">{{ "%.0f"|format(r.comm_score) }} / 10</span>
+                <div class="score-bar-wrap"><div class="score-bar" style="width:{{ r.comm_score * 10 }}%"></div></div>
+              </div>
+            </td>
+            <td>
+              <div class="d-flex flex-column gap-1">
+                <span class="score-text">{{ "%.0f"|format(r.apt_score) }} / 10</span>
+                <div class="score-bar-wrap"><div class="score-bar" style="width:{{ r.apt_score * 10 }}%"></div></div>
+              </div>
+            </td>
+            <td>
+              {% if r.placement == 'YES' %}
+                <span class="badge bg-success">✅ Eligible</span>
+              {% else %}
+                <span class="badge bg-danger">❌ Not Eligible</span>
+              {% endif %}
+            </td>
+            <td>
+              {% if r.placement == 'YES' and r.salary %}
+                <span class="fw-bold text-warning">{{ "%.1f"|format(r.salary) }} LPA</span>
+              {% else %}
+                <span class="text-secondary">—</span>
+              {% endif %}
+            </td>
+            <td>
+              {% if is_eligible %}
+                <span class="badge bg-success fs-6 px-3 py-2">Eligible</span>
+              {% else %}
+                <span class="badge bg-danger fs-6 px-3 py-2">Not Eligible</span>
+              {% endif %}
+            </td>
+            <td>
+              <div class="company-tags">
+                {% for c in companies %}
+                  <span class="company-tag">{{ c }}</span>
+                {% endfor %}
+              </div>
+            </td>
+            <td class="text-secondary small">{{ r.created_at[:16] if r.created_at else '—' }}</td>
+            <td>
+              <a href="{{ url_for('admin_record', result_id=r.id) }}" class="btn btn-outline-secondary btn-sm" style="font-size:.7rem;padding:3px 8px;">View</a>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div id="noResults" class="text-center py-4 d-none">No students match your search or filter.</div>
+  </div>
+
+  <p class="text-secondary small text-end" id="rowCount">Showing {{ results | length }} of {{ results | length }} records</p>
+
+  {% else %}
+  <div class="text-center py-5 text-secondary">
+    <div style="font-size:2.5rem;">📭</div>
+    <p class="mt-2">No student results yet. Results will appear here after students complete assessments.</p>
+  </div>
+  {% endif %}
+
+</div>
+
+<footer class="text-center py-3 mt-4">
+  © 2024 Predictive Analytics for Student Employability. All rights reserved.
+</footer>
+
+<script>
+  let activeFilter = 'ALL';
+
+  function setFilter(value, btn) {
+    activeFilter = value;
+    document.querySelectorAll('.filter-btn-group .btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    applyFilters();
+  }
+
+  function applyFilters() {
+    const query   = document.getElementById('searchInput').value.toLowerCase().trim();
+    const company = document.getElementById('companyFilter').value.toLowerCase();
+    const rows    = document.querySelectorAll('.table-row');
+    let visible   = 0;
+
+    rows.forEach(row => {
+      const name      = row.dataset.name      || '';
+      const roll      = row.dataset.roll      || '';
+      const eligible  = row.dataset.eligible  || '';
+      const companies = (row.dataset.companies || '').toLowerCase();
+
+      const matchSearch  = !query   || name.includes(query) || roll.includes(query);
+      const matchFilter  = activeFilter === 'ALL' || eligible === activeFilter;
+      const matchCompany = !company || companies.includes(company);
+
+      if (matchSearch && matchFilter && matchCompany) {
+        row.style.display = '';
+        visible++;
+      } else {
+        row.style.display = 'none';
+      }
+    });
+
+    const total = rows.length;
+    document.getElementById('rowCount').textContent = `Showing ${visible} of ${total} records`;
+    document.getElementById('noResults').classList.toggle('d-none', visible > 0);
+  }
+</script>
+
+</body>
+</html>

@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% block title %}Assessment - Student Employability{% endblock %}
+
+{% block content %}
+<a href="{{ url_for('home') }}" class="back-link">← Back to Home</a>
+
+<div class="page-header">
+  <h2>📋 Academic & Profile Assessment</h2>
+  <p>Step 1 of 3 — Provide your academic details and upload required documents</p>
+</div>
+
+{% if error %}
+<div class="alert-box"><p>⚠ {{ error }}</p></div>
+{% endif %}
+
+<div class="alert-box alert-info">
+  ℹ Please provide your academic details and upload required documents.
+</div>
+
+<div class="card">
+  <form method="POST" action="/assessment" enctype="multipart/form-data">
+
+    <div>
+
+      <div class="form-group">
+        <label for="tenth">10th Percentage</label>
+        <input type="number" id="tenth" name="tenth" placeholder="e.g. 85.5" min="0" max="100" step="0.01" required/>
+        <small>Enter value between 0 and 100</small>
+      </div>
+
+      <div class="form-group">
+        <label for="twelfth">12th Percentage</label>
+        <input type="number" id="twelfth" name="twelfth" placeholder="e.g. 88.0" min="0" max="100" step="0.01" required/>
+        <small>Enter value between 0 and 100</small>
+      </div>
+
+      <div class="form-group">
+        <label for="degree">Degree Percentage</label>
+        <input type="number" id="degree" name="degree" placeholder="e.g. 75.5" min="0" max="100" step="0.01" required/>
+        <small>Enter value between 0 and 100</small>
+      </div>
+
+      <div class="form-group">
+        <label for="certifications">Number of Certifications</label>
+        <input type="number" id="certifications" name="certifications" placeholder="e.g. 3" min="0" required/>
+        <small>Include all professional certifications</small>
+      </div>
+
+      <div class="form-group">
+        <label for="internship">Internship Duration (Months)</label>
+        <input type="number" id="internship" name="internship" placeholder="e.g. 6" min="0" required/>
+        <small>Total months of internship experience</small>
+      </div>
+
+      <hr/>
+      <div class="section-header">
+        <span class="section-icon">📁</span>
+        <h3>Document Upload</h3>
+        <span class="section-badge">Required</span>
+      </div>
+
+      {% for label, field_name, status_key, required in [
+          ('10th Marksheet',   'marksheet_10th',    '10th',           true),
+          ('12th Marksheet',   'marksheet_12th',    '12th',           true),
+          ('Degree Marksheet', 'degree_marksheet',  'Degree',         true),
+          ('Certifications',   'certifications_file','Certifications', false)
+      ] %}
+      <div class="upload-card">
+        <div class="upload-card-header">
+          <span class="upload-icon">📄</span>
+          <span class="upload-label">{{ label }}</span>
+          {% if verification_status[status_key] == 'Verified' %}
+            <span class="badge-required">✓ Verified</span>
+          {% elif required %}
+            <span class="badge-required">Required</span>
+          {% else %}
+            <span class="badge-required">Optional</span>
+          {% endif %}
+        </div>
+        <div class="upload-card-body">
+          <div class="file-input-wrap">
+            <label class="file-label" for="{{ field_name }}">
+              <span class="file-btn">Choose File</span>
+              <span class="file-name">No file chosen</span>
+            </label>
+            <input type="file" id="{{ field_name }}" name="{{ field_name }}"
+                   accept=".pdf,.jpg,.jpeg,.png" {{ 'required' if required else '' }}
+                   {% if not required %}multiple{% endif %}/>
+          </div>
+          <small>Accepted: PDF, JPG, JPEG, PNG</small>
+        </div>
+      </div>
+      {% endfor %}
+
+    </div>
+
+    <div class="form-footer">
+      <button type="submit" class="btn-primary">
+        Next: Communication Test →
+      </button>
+    </div>
+  </form>
+</div>
+{% endblock %}

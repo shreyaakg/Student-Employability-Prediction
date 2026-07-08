@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}Aptitude Test - Student Employability{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h2>🧠 Aptitude Test</h2>
+  <p>Step 3 of 3 — Final assessment</p>
+</div>
+
+<div class="progress-bar-wrap">
+  <div class="progress-bar" style="width: 100%;"></div>
+</div>
+<p class="progress-label">Step 3 of 3</p>
+
+<form method="POST" action="/aptitude" style="margin-top:24px;">
+
+  {% set questions = [
+    ('q1',  'If A=1, B=2, C=3... Z=26, what is the sum of letters in "LOGIC"?',
+      [('A','50'), ('B','54'), ('C','58')]),
+    ('q2',  'A train travels 120 km in 2 hours. At the same speed, how far will it travel in 5 hours?',
+      [('A','240 km'), ('B','300 km'), ('C','360 km')]),
+    ('q3',  'Complete the pattern: 2, 6, 12, 20, 30, ?',
+      [('A','38'), ('B','40'), ('C','42')]),
+    ('q4',  'If 5 workers can complete a task in 12 days, how many days will 3 workers take?',
+      [('A','15 days'), ('B','18 days'), ('C','20 days')]),
+    ('q5',  'What comes next in the series: J, F, M, A, M, ?',
+      [('A','J'), ('B','N'), ('C','S')]),
+    ('q6',  'If CHAIR is coded as 12345, what is the code for REACH?',
+      [('A','45312'), ('B','54312'), ('C','53412')]),
+    ('q7',  'A product costs $80 after a 20% discount. What was the original price?',
+      [('A','$96'), ('B','$100'), ('C','$120')]),
+    ('q8',  'Find the missing number: 3, 9, 27, 81, ?',
+      [('A','162'), ('B','243'), ('C','324')]),
+    ('q9',  'If today is Wednesday, what day will it be 100 days from now?',
+      [('A','Monday'), ('B','Friday'), ('C','Saturday')]),
+    ('q10', 'A clock shows 3:15. What is the acute angle between the hour and minute hands?',
+      [('A','0°'), ('B','7.5°'), ('C','15°')])
+  ] %}
+
+  {% for name, text, options in questions %}
+  <div class="question-card">
+    <span class="question-num">Q{{ loop.index }}</span>
+    <p class="question-text">{{ text }}</p>
+    <div class="options-grid">
+      {% for val, label in options %}
+      <label class="option-label">
+        <input type="radio" name="{{ name }}" value="{{ val }}" required/>
+        <span class="option-text">{{ label }}</span>
+      </label>
+      {% endfor %}
+    </div>
+  </div>
+  {% endfor %}
+
+  <div class="form-footer">
+    <button type="submit" class="btn-primary">View Results →</button>
+  </div>
+</form>
+{% endblock %}
